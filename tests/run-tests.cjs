@@ -414,11 +414,10 @@ async function main() {
     return `Same city: button off and "${sameNote}"; Lahore to Karachi opened the Send page on ${from} to ${to}, as a sender`
   })
 
-  await runTest(page, 18, 'Home: the map, fare and link follow the route finder', 'A reversed route and one without Islamabad each move the map, fare and link; two quick changes leave the last one', async () => {
+  await runTest(page, 18, 'Home: the map and link follow the route finder', 'A reversed route and one without Islamabad each move the map and link; two quick changes leave the last one', async () => {
     await page.goto(APP_URL + '#/home')
     const shown = () => page.evaluate(() => ({
       map: document.querySelector('[data-testid="hero-map"]').dataset.route,
-      fare: document.querySelector('[data-testid="map-fare"]')?.textContent,
       link: document.querySelector('[data-testid="picker-go"]')?.getAttribute('href'),
       roads: document.querySelectorAll('[data-testid="map-road"]').length,
     }))
@@ -426,12 +425,12 @@ async function main() {
     await page.selectOption('[data-testid="picker-from"]', 'Lahore')
     await page.selectOption('[data-testid="picker-to"]', 'Islamabad')
     let s = await shown()
-    check(s.map === 'LHE-ISB' && s.link === '#/sender/LHE-ISB' && s.fare.startsWith('LHE–ISB'), `Reversed route shows ${JSON.stringify(s)}`)
-    // Neither end is Islamabad: Multan to Quetta. The fare is the app's own price for 5 kg.
+    check(s.map === 'LHE-ISB' && s.link === '#/sender/LHE-ISB', `Reversed route shows ${JSON.stringify(s)}`)
+    // Neither end is Islamabad: Multan to Quetta.
     await page.selectOption('[data-testid="picker-from"]', 'Multan')
     await page.selectOption('[data-testid="picker-to"]', 'Quetta')
     s = await shown()
-    check(s.map === 'MUX-UET' && s.link === '#/sender/MUX-UET' && s.fare.includes('PKR 500'), `Multan to Quetta shows ${JSON.stringify(s)}`)
+    check(s.map === 'MUX-UET' && s.link === '#/sender/MUX-UET', `Multan to Quetta shows ${JSON.stringify(s)}`)
     // Two changes straight after each other: the last one wins, one road drawn
     await page.evaluate(() => {
       const to = document.querySelector('[data-testid="picker-to"]')
@@ -446,7 +445,7 @@ async function main() {
     const to = await page.inputValue('#destination')
     check(from === 'Multan' && to === 'Peshawar', `Find a carrier opened the Send page on ${from} to ${to}`)
     await shot('test-18-home-route-follows.png')
-    return `Map, fare and link showed LHE-ISB, then MUX-UET (PKR 500), then MUX-PEW after two quick changes; Send page opened on ${from} to ${to}`
+    return `Map and link showed LHE-ISB, then MUX-UET, then MUX-PEW after two quick changes; Send page opened on ${from} to ${to}`
   })
 
   await runTest(page, 19, 'Sender and carrier message each other', 'Both see the messages; another person cannot', async () => {

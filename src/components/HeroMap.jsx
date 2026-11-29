@@ -6,8 +6,6 @@
 //
 // It is a diagram, not a real map: the cities are in roughly the right
 // places, and the lines are straightened like a metro map.
-import { calculatePrice } from '../lib/pricing.js'
-import { formatPKR } from '../lib/format.js'
 import { codeOf } from './RouteCodes.jsx'
 
 // The points on the map. Eight cities, plus one junction south of Lahore
@@ -81,18 +79,17 @@ const CITIES = [
   { name: 'Karachi', label: { x: 130, y: 476, anchor: 'middle' } },
 ]
 
-// kg: the example parcel's weight. changed: true once the person has picked
+// changed: true once the person has picked
 // a route themselves; the chosen road then redraws quickly (.route-change)
 // instead of joining the once-per-visit intro.
-export default function HeroMap({ from, to, kg, changed }) {
-  const price = formatPKR(calculatePrice(kg))
+export default function HeroMap({ from, to, changed }) {
   const road = roadBetween(from, to)
   const ends = road ? [from, to] : []
   return (
     <svg viewBox="28 26 520 462" className="block w-full xl:w-[calc(100%+4rem)] xl:max-w-none" role="img" data-testid="hero-map"
       data-route={road ? `${codeOf(from)}-${codeOf(to)}` : ''}
       aria-label={road
-        ? `Route map of eight cities, with ${from} to ${to} highlighted. A ${kg} kg parcel costs ${price}.`
+        ? `Route map of eight cities, with ${from} to ${to} highlighted.`
         : 'Route map of eight cities.'}>
       {/* The whole network, quiet: thin, light lines */}
       {LINKS.map((link, index) => (
@@ -130,21 +127,6 @@ export default function HeroMap({ from, to, kg, changed }) {
           </g>
         )
       })}
-
-      {/* The fare tag, top right: the chosen route and its price */}
-      {road && (
-        <g className="stop-enter" style={{ '--i': 10 }} data-testid="map-fare">
-          <rect x="300" y="34" width="240" height="40" rx="4" fill="var(--color-surface)"
-            stroke="var(--color-ink)" strokeWidth="2.5" />
-          <text x="420" y="62" textAnchor="middle">
-            <tspan fontFamily="var(--font-display)" fontWeight="600" fontSize="18" fill="var(--color-muted)">
-              {codeOf(from)}–{codeOf(to)}, {kg} kg
-            </tspan>
-            <tspan dx="8" fontFamily="var(--font-display)" fontWeight="700" fontSize="23"
-              fill="var(--color-ink)">{price}</tspan>
-          </text>
-        </g>
-      )}
 
       {/* The parcel: rides the road once in the intro, then rests at the
           destination. On a route change it simply sits at the new end. */}

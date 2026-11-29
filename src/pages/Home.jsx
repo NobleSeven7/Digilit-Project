@@ -140,7 +140,7 @@ function Phone({ label, children }) {
 // The hero's route finder (a "where to?" box, as on booking sites): choose
 // two cities and go straight to the Send page with that route filled in
 // (#/sender/ISB-KHI, the same address the route list uses). The chosen
-// cities live in Home, so the map (with its fare) and the link always agree.
+// cities live in Home, so the map and the link always agree.
 // From and To are joined by a short route line (an open stop, a road and a
 // filled stop), so they read as one trip.
 // It sits on a flat surface, not the grainy page (DESIGN.md > Home page).
@@ -166,7 +166,7 @@ function RouteFinder({ from, to, onChange, onGo }) {
           </select>
         </div>
       </div>
-      {/* Only a problem needs words here; the fare is on the map */}
+      {/* Only a problem needs words here */}
       <p className="text-sm font-bold text-fail empty:hidden [&:not(:empty)]:mt-3" data-testid="hero-fact" aria-live="polite">
         {same ? 'Choose two different cities.' : ''}
       </p>
@@ -471,7 +471,7 @@ export default function Home({ profile, setProfile }) {
           </p>
         </div>
 
-        <HeroMap from={route.from} to={route.to} kg={DEMO_KG} changed={route.changed} />
+        <HeroMap from={route.from} to={route.to} changed={route.changed} />
       </section>
       <TrustStrip items={trust} />
       </div>

@@ -511,7 +511,7 @@ h1[tabindex="-1"]:focus { outline: none; }
 }
 
 /* A route chosen in the hero's route finder: only the new road draws
-   itself, in --dur-long on the moving curve. The fare, the link and the
+   itself, in --dur-long on the moving curve. The link and the
    city names have already changed. The road is a new element on every
    change (a React key), so a quick second change starts fresh instead of
    waiting. Ordinary UI motion, so it is NOT in LONG_MOTION_ALLOWED and its
