@@ -75,7 +75,9 @@ export function fromRow(table, row) {
   for (const field of ['spareKg', 'weightKg', 'price', 'matchingMs']) {
     if (typeof record[field] === 'string') record[field] = Number(record[field])
   }
-  return { ...record, ...(row.extra || {}) }
+  // Real columns win: "extra" only adds fields, it can never change one
+  // that has its own column (weight, price, names...).
+  return { ...(row.extra || {}), ...record }
 }
 
 // The codes row for one delivery (or null if it has no codes yet).
