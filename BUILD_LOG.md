@@ -1839,3 +1839,16 @@ recorded websites"), and all of them switch off with reduced motion.
   `scripts/check-design.cjs`; the ticker is the second allowed linear easing.
 - **Checked:** `check:design` passes, 25 of 25 browser tests. Videos in
   `/mnt/project-files/motion-build/`.
+
+## Stage 68: poster-size Home headline (29 Nov 2026)
+
+Ahmad asked for a bigger, bolder headline like the Tale of Two Tails site.
+Two mockups were shown (keep the map, or remove it); he chose to keep the map.
+
+- **Hero:** the headline now runs across the full width above the route finder
+  and the map, at up to 6.6rem on desktop (two lines), tighter letter spacing.
+  The finder and map stay side by side, the map still half the width.
+- **DESIGN.md:** new Hero rule for the full-width, poster-size headline.
+- **Checked:** `check:design` passes, 25 of 25 browser tests. At 1365 × 688
+  the "Find a carrier" button's bottom is at 563px. Screenshots in
+  `/mnt/project-files/hero-headline/`.
