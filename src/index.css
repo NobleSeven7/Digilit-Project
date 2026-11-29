@@ -566,6 +566,103 @@ h1[tabindex="-1"]:focus { outline: none; }
   .btn { transition: background-color var(--dur-quick) var(--ease-out); }
 }
 
+/* ---- Home: motion from the recorded websites (29 Nov 2026) ---------------
+   Named exceptions in DESIGN.md > Motion > "Motion from the recorded
+   websites" and in LONG_MOTION_ALLOWED (scripts/check-design.cjs). The
+   numbers are the ones on the "RaastaShare Motion Demos" page. All of it is
+   off with reduced motion (bottom of this block). */
+
+/* 2. City code tags drop and bounce beside "Routes we cover", one by one. */
+.code-sticker { display: inline-block; rotate: var(--tilt); opacity: 0; translate: 0 -120px; }
+.code-stickers.is-seen .code-sticker { animation: drop-sticker 550ms cubic-bezier(.3, 1.6, .5, 1) calc(var(--n) * 120ms) forwards; }
+@keyframes drop-sticker { 60% { opacity: 1; } to { opacity: 1; translate: 0 0; } }
+
+/* 3. Price bars grow when the prices start counting. */
+.price-grow { transition: width 1100ms var(--ease-out); }
+
+/* 5. The courier estimate as an outline (the solid copy on top fills in). */
+.ink-outline { color: transparent; -webkit-text-stroke: 1.5px currentColor; }
+.ink-outline { -webkit-text-stroke-color: var(--color-on-brand-soft); }
+
+/* 6. The dot beside the pickup pass pulses twice when the step opens. */
+.pass-dot::before {
+  content: ""; position: absolute; inset: -2px; border-radius: 9999px; border: 2px solid var(--color-ink);
+  opacity: 0; animation: pass-dot-ring 1000ms var(--ease-out) 300ms 2;
+}
+@keyframes pass-dot-ring { from { opacity: .8; transform: scale(1); } to { opacity: 0; transform: scale(2.2); } }
+
+/* 7. A torn sheet of kraft over the cost band, peeled up and away. */
+.torn-cover {
+  position: absolute; inset: 0 0 -24px; z-index: 5; pointer-events: none;
+  background-color: var(--color-paper); background-image: var(--paper-grain);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 10px), 96% calc(100% - 2px), 91% calc(100% - 14px), 86% calc(100% - 5px), 80% calc(100% - 16px), 74% calc(100% - 4px), 69% calc(100% - 12px), 63% calc(100% - 1px), 57% calc(100% - 15px), 51% calc(100% - 6px), 45% calc(100% - 13px), 39% calc(100% - 2px), 33% calc(100% - 11px), 27% calc(100% - 4px), 21% calc(100% - 16px), 15% calc(100% - 6px), 9% calc(100% - 13px), 4% calc(100% - 3px), 0 calc(100% - 9px));
+}
+.torn-cover.is-peeling { animation: torn-peel 900ms cubic-bezier(.6, 0, .2, 1) forwards; }
+@keyframes torn-peel { to { transform: translateY(-110%); } }
+
+/* 8. Two cardboard flaps over the page that swing open on the first visit. */
+.box-flaps { position: fixed; inset: 0; z-index: 60; pointer-events: none; perspective: 1400px; }
+.box-flap {
+  position: absolute; top: 0; bottom: 0; width: 50%;
+  background-color: var(--color-route-3); background-image: var(--paper-grain);
+  transition: transform 900ms cubic-bezier(.5, 0, .2, 1);
+}
+.box-flap-left { left: 0; transform-origin: left center; border-right: 1px dashed var(--color-ink); }
+.box-flap-right { right: 0; transform-origin: right center; border-left: 1px dashed var(--color-ink); }
+.box-tape { position: absolute; top: 0; bottom: 0; width: 28px; background: var(--color-hold); opacity: .9; }
+.box-flap-left .box-tape { right: -1px; }
+.box-flap-right .box-tape { left: -1px; }
+.box-flaps.is-open .box-flap-left { transform: rotateY(-100deg); }
+.box-flaps.is-open .box-flap-right { transform: rotateY(100deg); }
+
+/* 9. The bus on the Home map: it drives the road in the intro (the
+   .map-parcel rules above) and down a new road when the route changes,
+   with three puffs of dust trailing behind it. */
+.map-parcel { transform-box: fill-box; }
+.bus-change .map-parcel { animation: map-parcel 1200ms var(--ease-in-out) backwards; }
+.map-dust { display: none; }
+@supports (offset-path: path("M0 0")) {
+  .map-dust {
+    display: inline; offset-rotate: 0deg; offset-distance: 100%; opacity: 0;
+    animation: map-dust 2600ms var(--ease-in-out) calc(2100ms + var(--n) * 90ms) backwards;
+  }
+  .bus-change .map-dust { animation: map-dust 1200ms var(--ease-in-out) calc(var(--n) * 90ms) backwards; }
+}
+@keyframes map-dust {
+  from { offset-distance: 0%; opacity: .7; }
+  90% { opacity: .5; }
+  to { offset-distance: 100%; opacity: 0; }
+}
+.intro-done .map-dust { animation: none; }
+.intro-done .bus-change .map-dust { animation: map-dust 1200ms var(--ease-in-out) calc(var(--n) * 90ms) backwards; }
+.intro-done .bus-change .map-parcel { animation: map-parcel 1200ms var(--ease-in-out) backwards; }
+
+/* 10. The headline's lines slide up out of a mask, one line after another. */
+.lbl-mask { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: .08em; margin-bottom: -.08em; }
+.lbl-word { display: inline-block; }
+.lbl-play .lbl-word { animation: line-up 700ms var(--ease-out) calc(var(--line, 0) * 130ms) backwards; }
+@keyframes line-up { from { transform: translateY(105%); } }
+
+/* 11. The small map beside the route list never plays the intro. */
+.map-preview :is(.route-draw, .stop-enter) { animation: none; }
+
+/* 12. The departure-board ticker slides one copy's width, for ever. */
+.route-ticker-track { animation: ticker-slide 40s linear infinite; }
+.route-ticker:hover .route-ticker-track { animation-play-state: paused; }
+@keyframes ticker-slide { to { transform: translateX(-50%); } }
+
+/* 14. The label that follows the mouse over the route list. */
+.cursor-label { opacity: 0; scale: .7; transition: opacity var(--dur-quick) var(--ease-out), scale var(--dur-quick) var(--ease-out); }
+.cursor-label.is-shown { opacity: 1; scale: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  .code-sticker { opacity: 1; translate: none; animation: none !important; }
+  .price-grow, .box-flap, .cursor-label { transition: none; }
+  .pass-dot::before, .torn-cover, .map-dust, .lbl-play .lbl-word, .route-ticker-track { animation: none !important; }
+  .bus-change .map-parcel { animation: none; }
+  .route-ticker-track { flex-wrap: wrap; width: auto; row-gap: .5rem; }
+}
+
 /* ---- Motion: state changes on the Delivery, Matches, Send and Admin pages ----
    Only things that CHANGE move, never the page itself. Each piece names its
    purpose. Curves are --ease-out (appearing) and --ease-in-out (moving

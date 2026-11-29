@@ -116,11 +116,15 @@ const CITIES = [
 // changed: true once the person has picked
 // a route themselves; the chosen road then redraws quickly (.route-change)
 // instead of joining the once-per-visit intro.
-export default function HeroMap({ from, to, changed }) {
+// `preview` (the small map beside "Routes we cover"): no test ids, no bus
+// and no intro, just the network and the chosen road, so it is never
+// mistaken for the hero map.
+export default function HeroMap({ from, to, changed, preview = false }) {
   const road = roadBetween(from, to)
   const ends = road ? [from, to] : []
   return (
-    <svg viewBox="12 10 552 494" className="block w-full xl:w-[calc(100%+4rem)] xl:max-w-none" role="img" data-testid="hero-map"
+    <svg viewBox="12 10 552 494" className={preview ? 'map-preview block w-full' : 'block w-full xl:w-[calc(100%+4rem)] xl:max-w-none'}
+      role="img" data-testid={preview ? undefined : 'hero-map'}
       data-route={road ? `${codeOf(from)}-${codeOf(to)}` : ''}
       aria-label={road
         ? `Route map of eight cities, with ${from} to ${to} highlighted.`
@@ -160,7 +164,7 @@ export default function HeroMap({ from, to, changed }) {
           new route a new drawing, so a quick second change replaces the
           first one's animation instead of waiting for it. */}
       {road && (
-        <g key={road} className={changed ? 'route-change' : ''} data-testid="map-road">
+        <g key={road} className={changed ? 'route-change' : ''} data-testid={preview ? undefined : 'map-road'}>
           <path d={road} pathLength="1" className={changed ? 'route-change-line' : 'route-draw'} style={{ '--i': 5 }}
             fill="none" stroke="var(--color-ink)" strokeWidth="20" strokeLinecap="round" strokeLinejoin="round" />
           <path d={road} className={changed ? '' : 'stop-enter'} style={{ '--i': 6 }}
@@ -205,11 +209,23 @@ export default function HeroMap({ from, to, changed }) {
         )
       })}
 
-      {/* The parcel: rides the road once in the intro, then rests at the
-          destination. On a route change it simply sits at the new end. */}
-      {road && (
-        <circle key={`parcel-${road}`} className="map-parcel" r="9" fill="var(--color-hold)"
-          stroke="var(--color-surface)" strokeWidth="3.5" style={{ offsetPath: `path("${road}")` }} />
+      {/* The bus (motion demo 9): a small bus carrying the red parcel drives
+          the road once in the intro, leaving puffs of dust, then rests at the
+          destination. A new route sends it down the new road. */}
+      {road && !preview && (
+        <g key={`bus-${road}`} className={changed ? 'bus-change' : ''} aria-hidden="true">
+          {[0, 1, 2].map((n) => (
+            <circle key={n} className="map-dust" r="6" fill="var(--color-route-3)"
+              style={{ offsetPath: `path("${road}")`, '--n': n }} />
+          ))}
+          <g className="map-parcel" style={{ offsetPath: `path("${road}")` }}>
+            <rect x="-20" y="-11" width="40" height="22" rx="3" fill="var(--color-surface)" stroke="var(--color-ink)" strokeWidth="3" />
+            <rect x="-14" y="-6" width="9" height="7" fill="var(--color-ink)" />
+            <rect x="-2" y="-6" width="9" height="7" fill="var(--color-ink)" />
+            <rect x="9" y="-6" width="6" height="12" fill="var(--color-ink)" />
+            <rect x="-9" y="-21" width="14" height="10" fill="var(--color-hold)" stroke="var(--color-surface)" strokeWidth="2" />
+          </g>
+        </g>
       )}
     </svg>
   )
