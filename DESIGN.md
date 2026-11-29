@@ -183,8 +183,8 @@ exception.
 
 - **The hero's first job is finding a carrier.** In this order: a short
   headline, one sentence that explains the service, a route finder with
-  visible "From" and "To" labels and a weight (5 kg to start), the fare for
-  the chosen route and weight, and one
+  visible "From" and "To" labels (no weight box), the fare for the chosen
+  route on the map, and one
   primary button, "Find a carrier", which opens the Send page with those
   two cities chosen. Carriers get a secondary "Post a
   journey" link, never a second primary button.

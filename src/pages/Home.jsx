@@ -138,25 +138,15 @@ function Phone({ label, children }) {
 }
 
 // The hero's route finder (a "where to?" box, as on booking sites): choose
-// two cities and a weight, and go straight to the Send page with them filled
-// in (#/sender/ISB-KHI, the same address the route list uses, plus the
-// weight when it is not the usual 5 kg: #/sender/ISB-KHI-7.5). The chosen
-// cities and weight live in Home, so the map, the fare and the link always
-// agree. The fare is the app's own price (calculatePrice): it depends on the
-// weight, not the route, so typing a weight works like a calculator. The
-// courier price is our estimate.
+// two cities and go straight to the Send page with that route filled in
+// (#/sender/ISB-KHI, the same address the route list uses). The chosen
+// cities live in Home, so the map (with its fare) and the link always agree.
 // From and To are joined by a short route line (an open stop, a road and a
 // filled stop), so they read as one trip.
 // It sits on a flat surface, not the grainy page (DESIGN.md > Home page).
-const weightOk = (kg) => kg >= 0.5 && kg <= 200 && Number.isInteger(kg * 2)
-
-function RouteFinder({ from, to, kgText, onChange, onWeight, onGo }) {
+function RouteFinder({ from, to, onChange, onGo }) {
   const same = from === to
-  const kg = Number(kgText)
-  const okWeight = weightOk(kg)
-  const time = roadTime(tripHours(from, to))
   const id = useId()
-  const link = `#/sender/${CITY_CODES[from]}-${CITY_CODES[to]}${kg === DEMO_KG ? '' : `-${kg}`}`
   return (
     <div className="hero-enter mt-5 max-w-md rounded-surface border border-line bg-surface p-4 [--d:110ms]" data-testid="route-picker">
       <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-end gap-2">
@@ -176,26 +166,13 @@ function RouteFinder({ from, to, kgText, onChange, onWeight, onGo }) {
           </select>
         </div>
       </div>
-      {/* The weight with the fare beside it, so the fare reads as its answer */}
-      <div className="mt-3 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3">
-        <div>
-          <label className="label" htmlFor={`${id}-kg`}>Weight (kg)</label>
-          <input id={`${id}-kg`} className="field w-24" type="number" inputMode="decimal" min="0.5" max="200" step="0.5"
-            value={kgText} data-testid="picker-kg" aria-describedby={`${id}-fact`}
-            onChange={(event) => onWeight(event.target.value)} />
-        </div>
-        <p id={`${id}-fact`} className="self-end text-sm text-muted" data-testid="hero-fact" aria-live="polite">
-          {same ? 'Choose two different cities.' : !okWeight ? 'Enter a weight from 0.5 to 200 kg, in steps of 0.5.' : (
-            <>
-              <span className="font-bold text-ink" data-testid="hero-fare">{kg} kg: {formatPKR(calculatePrice(kg))}</span>
-              {time && `, ${time} by road`}. By courier, about {keepTogether(formatPKR(COURIER_FEE))} (our estimate).
-            </>
-          )}
-        </p>
-      </div>
-      {same || !okWeight
+      {/* Only a problem needs words here; the fare is on the map */}
+      <p className="text-sm font-bold text-fail empty:hidden [&:not(:empty)]:mt-3" data-testid="hero-fact" aria-live="polite">
+        {same ? 'Choose two different cities.' : ''}
+      </p>
+      {same
         ? <button type="button" className="btn btn-primary mt-3 w-full" disabled>Find a carrier</button>
-        : <a href={link} onClick={onGo} data-testid="picker-go"
+        : <a href={`#/sender/${CITY_CODES[from]}-${CITY_CODES[to]}`} onClick={onGo} data-testid="picker-go"
             className="btn btn-primary mt-3 w-full gap-2 no-underline">
             Find a carrier <ArrowRightIcon size={20} />
           </a>}
@@ -452,10 +429,6 @@ export default function Home({ profile, setProfile }) {
   // A change replaces both at once, so the last change always wins.
   const [route, setRoute] = useState({ from: HUB, to: 'Lahore', changed: false })
   const chooseRoute = (from, to) => setRoute({ from, to, changed: true })
-  // The weight as typed (a text box can be empty while typing); the map and
-  // fare use it once it is a weight the Send page accepts.
-  const [kgText, setKgText] = useState(String(DEMO_KG))
-  const kg = weightOk(Number(kgText)) ? Number(kgText) : DEMO_KG
   useEffect(() => {
     try { sessionStorage.setItem(INTRO_KEY, '1') } catch { /* storage blocked */ }
   }, [])
@@ -487,7 +460,7 @@ export default function Home({ profile, setProfile }) {
           <p className="hero-enter mt-4 max-w-md text-lg text-muted [--d:60ms] sm:leading-normal">
             RaastaShare matches your parcel with a traveller on the same intercity route who has space to spare.
           </p>
-          <RouteFinder from={route.from} to={route.to} kgText={kgText} onChange={chooseRoute} onWeight={setKgText} onGo={become('sender')} />
+          <RouteFinder from={route.from} to={route.to} onChange={chooseRoute} onGo={become('sender')} />
           {/* Carriers: a quieter link, not a second main button */}
           <p className="hero-enter mt-4 max-w-md text-muted [--d:150ms]">
             Travelling anyway?{' '}
@@ -498,7 +471,7 @@ export default function Home({ profile, setProfile }) {
           </p>
         </div>
 
-        <HeroMap from={route.from} to={route.to} kg={kg} changed={route.changed} />
+        <HeroMap from={route.from} to={route.to} kg={DEMO_KG} changed={route.changed} />
       </section>
       <TrustStrip items={trust} />
       </div>
@@ -567,7 +540,7 @@ export default function Home({ profile, setProfile }) {
 
       {/* Questions people ask before trusting a stranger with a parcel */}
       <section>
-        <h2 className="text-4xl font-bold sm:text-6xl">Questions</h2>
+        <h2 className="text-4xl font-bold sm:text-6xl">FAQ&rsquo;s</h2>
         <Questions />
       </section>
 

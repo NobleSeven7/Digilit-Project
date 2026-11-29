@@ -39,17 +39,10 @@ function ScoreBadge({ total }) {
 
 // Trust first: a rated carrier shows the average as a large number with
 // the stars and how many ratings it is from ("4.5 from 2 ratings"); a
-// carrier nobody has rated yet gets a plain "New carrier" stamp.
+// carrier nobody has rated yet says so in small text.
 // Shown, not scored: the ranking stays the four published rules.
 function CarrierRating({ rating }) {
-  if (!rating.count) {
-    return (
-      <p className="mt-1" data-testid="carrier-rating">
-        <span className="inline-block rounded-control bg-sunk px-2 py-0.5 stamp text-sm text-ink">New carrier</span>
-        <span className="sr-only">, no ratings yet</span>
-      </p>
-    )
-  }
+  if (!rating.count) return <p className="mt-0.5 text-sm text-muted" data-testid="carrier-rating">No ratings yet</p>
   return (
     <p className="mt-1 flex flex-wrap items-center gap-x-2" data-testid="carrier-rating"
       aria-label={`Rated ${rating.average} from ${rating.count} ${rating.count === 1 ? 'rating' : 'ratings'}`}>
@@ -212,10 +205,8 @@ function CarrierCard({ result, rank, wave, shipment, declined, canRequest, onReq
         </button>
       )}
       {/* The price is the same for every carrier, so it is set out once,
-          under the best match; the other cards say so in one line. */}
-      {eligible && !declined && canRequest && (rank === 1
-        ? <PriceLines weightKg={shipment.weightKg} />
-        : <p className="mt-3 text-sm text-muted">Same price: {formatPKR(calculatePrice(shipment.weightKg))}.</p>)}
+          under the best match. */}
+      {eligible && !declined && canRequest && rank === 1 && <PriceLines weightKg={shipment.weightKg} />}
     </li>
   )
 }

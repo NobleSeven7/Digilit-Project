@@ -48,13 +48,11 @@ function FieldError({ error, field }) {
 // as city codes: #/sender/ISB-KHI. Unknown codes, or the same city twice, are
 // ignored and the form starts on its usual Islamabad to Lahore.
 function routeFromAddress(id) {
-  const [fromCode, toCode, kg] = String(id || '').toUpperCase().split('-')
+  const [fromCode, toCode] = String(id || '').toUpperCase().split('-')
   const cityFor = (code) => CITIES.find((city) => CITY_CODES[city] === code)
   const from = cityFor(fromCode)
   const to = cityFor(toCode)
-  // An optional weight from the Home route finder (#/sender/ISB-KHI-7.5).
-  const weight = Number(kg) >= 0.5 && Number(kg) <= 200 ? kg : null
-  return from && to && from !== to ? { from, to, weight } : null
+  return from && to && from !== to ? { from, to } : null
 }
 
 export default function Sender({ state, save, id, profile, setProfile }) {
@@ -63,7 +61,7 @@ export default function Sender({ state, save, id, profile, setProfile }) {
   const chosenRoute = routeFromAddress(id)
   const [origin, setOrigin] = useState(chosenRoute?.from ?? 'Islamabad')
   const [destination, setDestination] = useState(chosenRoute?.to ?? 'Lahore')
-  const [weightKg, setWeightKg] = useState(chosenRoute?.weight ?? '5')
+  const [weightKg, setWeightKg] = useState('5')
   const [itemType, setItemType] = useState('Small parcel')
   const [deadline, setDeadline] = useState(dayAt(1, 18)) // default: tomorrow 6 pm
   const [ticked, setTicked] = useState(PROHIBITED.map(() => false))
