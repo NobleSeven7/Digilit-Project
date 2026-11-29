@@ -593,12 +593,12 @@ function Carriers({ journeys }) {
     <div className="flex flex-wrap items-center gap-x-3 gap-y-2" data-testid="carrier-stack">
       <span className="flex" aria-hidden="true">
         {shown.map((name, i) => (
-          <span key={name} className={`grid size-10 place-items-center rounded-full border-2 border-ink bg-surface font-mono text-sm font-semibold text-ink ${i ? '-ml-2.5' : ''}`}>
+          <span key={name} className={`grid size-10 place-items-center rounded-full border-2 border-ink bg-surface font-mono text-[0.8rem] font-semibold text-ink ${i ? '-ml-1.5' : ''}`}>
             {initials(name)}
           </span>
         ))}
         {more > 0 && (
-          <span className="-ml-2.5 grid size-10 place-items-center rounded-full border-2 border-ink bg-ink font-mono text-sm font-semibold text-paper">+{more}</span>
+          <span className="-ml-1.5 grid size-10 place-items-center rounded-full border-2 border-ink bg-ink font-mono text-[0.8rem] font-semibold text-paper">+{more}</span>
         )}
       </span>
       <span className="font-bold">
