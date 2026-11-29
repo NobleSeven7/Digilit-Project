@@ -626,6 +626,16 @@ h1[tabindex="-1"]:focus { outline: none; }
 .intro-done .bus-change .map-dust { animation: map-dust 1200ms var(--ease-in-out) calc(var(--n) * 90ms) backwards; }
 .intro-done .bus-change .map-parcel { animation: map-parcel 1200ms var(--ease-in-out) backwards; }
 
+/* Idea 21: crop marks inside the corners of the "Already on the road" photo,
+   in the light kraft colour, like the frame round the Home map. */
+.photo-corner { border-color: var(--color-on-brand-soft); }
+
+/* Idea 20: "RaastaShare" across the bottom of the footer, so large that the
+   bottom of the letters is cut off by the edge of the page (or, on phones, by
+   the tab bar). The box is shorter than the letters and hides the rest. */
+.footer-wordmark { height: calc(min(17vw, 12.6rem) * 0.62); overflow: hidden; }
+.footer-wordmark p { font-size: min(17vw, 12.6rem); margin-left: -0.04em; }
+
 /* 10. The headline's lines slide up out of a mask, one line after another. */
 /* The padding leaves room for the tails of g, y and p (tight leading). */
 .lbl-mask { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: .25em; margin-bottom: -.25em; }
@@ -633,8 +643,6 @@ h1[tabindex="-1"]:focus { outline: none; }
 .lbl-play .lbl-word { animation: line-up 700ms var(--ease-out) calc(var(--line, 0) * 130ms) backwards; }
 @keyframes line-up { from { transform: translateY(calc(105% + .25em)); } }
 
-/* 11. The small map beside the route list never plays the intro. */
-.map-preview :is(.route-draw, .stop-enter) { animation: none; }
 
 /* 12. The departure-board ticker slides one copy's width, for ever. */
 .route-ticker-track { animation: ticker-slide 40s linear infinite; }

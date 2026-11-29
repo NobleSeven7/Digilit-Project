@@ -32,3 +32,20 @@ export function startDelivery(state, shipment, journey, acceptedBy = null) {
   }
   return { newState, delivery }
 }
+
+// Idea 22: is any delivery waiting on the signed-in person? True when they
+// still have to accept, or (as the carrier) still have to type the pickup or
+// delivery code. The red dot on the Delivery tab reads this.
+export function waitingOnYou(state, profile) {
+  if (!profile) return false
+  return state.deliveries.some((d) => {
+    const shipment = state.shipments.find((s) => s.id === d.shipmentId)
+    const journey = state.journeys.find((j) => j.id === d.journeyId)
+    if (!shipment || !journey) return false
+    const isSender = profile.role === 'sender' && shipment.senderName === profile.name
+    const isCarrier = profile.role === 'carrier' && journey.carrierName === profile.name
+    if (d.status === DELIVERY.AWAITING_ACCEPT) return (isSender && !d.senderAccepted) || (isCarrier && !d.carrierAccepted)
+    if (d.status === DELIVERY.AWAITING_PICKUP || d.status === DELIVERY.IN_TRANSIT) return isCarrier
+    return false
+  })
+}

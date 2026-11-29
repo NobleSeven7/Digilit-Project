@@ -5,8 +5,8 @@ import { useEffect, useRef, useState } from 'react'
 import { getTheme, saveTheme } from '../lib/theme.js'
 import { PROFILES, profileKey, findProfile } from '../lib/profile.js'
 import { PROHIBITED } from '../data/constants.js'
-import { SunIcon, MoonIcon, ParcelIcon, CarIcon, RankIcon, RouteIcon, ShieldIcon, BarsIcon, HistoryIcon } from './Icons.jsx'
-import { withViewTransition, useHideOnScroll } from '../lib/motion.js'
+import { SunIcon, MoonIcon, ParcelIcon, CarIcon, RankIcon, RouteIcon, ShieldIcon, BarsIcon, HistoryIcon, ArrowRightIcon, ChevronDownIcon } from './Icons.jsx'
+import { withViewTransition, useHideOnScroll, prefersReducedMotion } from '../lib/motion.js'
 import { useInstall } from '../lib/install.js'
 
 // "for" says who sees the page in the menu: a sender, a carrier, both, or the
@@ -40,6 +40,31 @@ function Logo() {
         <circle cx="30" cy="10" r="5" fill="white" />
       </svg>
       RaastaShare
+    </a>
+  )
+}
+
+// Idea 22: a small red dot on the Delivery tab when one of your deliveries
+// is waiting on you (red is the "needs attention" colour; a dot really is
+// round). Screen readers hear "needs you" after the tab's name instead.
+function WaitingDot({ className }) {
+  return (
+    <>
+      <span aria-hidden="true" className={`absolute size-2.5 rounded-full bg-hold ring-2 ${className}`} data-testid="delivery-dot" />
+      <span className="sr-only"> (needs you)</span>
+    </>
+  )
+}
+
+// Idea 15: a footer tile. Surface colour, thin ink border, square corners.
+function FooterTile({ href, title, text, testId }) {
+  return (
+    <a href={href} data-testid={testId}
+      className="group block rounded-surface border-[1.5px] border-ink bg-surface p-4 no-underline hover:bg-sunk active:bg-sunk">
+      <span className="flex items-center justify-between gap-2 font-display text-xl font-bold text-ink">
+        {title} <ArrowRightIcon size={20} />
+      </span>
+      <span className="mt-1 block text-sm text-muted">{text}</span>
     </a>
   )
 }
@@ -139,7 +164,7 @@ function focusHeading() {
   heading.focus({ preventScroll: true })
 }
 
-export default function Layout({ currentPage, onReset, profile, setProfile, onSignOut, saveFailed, serverProblem, children }) {
+export default function Layout({ currentPage, onReset, profile, setProfile, onSignOut, saveFailed, serverProblem, deliveryWaiting, children }) {
   // After a page change (not on the first load): new title, focus on its heading.
   const firstPage = useRef(true)
   useEffect(() => {
@@ -199,6 +224,7 @@ export default function Layout({ currentPage, onReset, profile, setProfile, onSi
                 }`}
               >
                 {item.label}
+                {item.page === 'delivery' && deliveryWaiting && <WaitingDot className="right-1 top-1.5 ring-brand" />}
                 {currentPage === item.page && (
                   <span aria-hidden="true" className="absolute inset-x-3 bottom-1.5 h-1 rounded-full bg-hold" />
                 )}
@@ -232,43 +258,64 @@ export default function Layout({ currentPage, onReset, profile, setProfile, onSi
       {/* Page content. Extra bottom padding on phones leaves room for the tab bar. */}
       <main className="mx-auto w-full max-w-5xl flex-1 safe-x py-6 sm:py-8">{children}</main>
 
-      {/* Footer */}
-      <footer className="border-t border-line pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-0">
-        <div className="mx-auto flex max-w-5xl flex-col gap-3 safe-x py-5 text-sm text-muted sm:flex-row sm:items-center sm:justify-between">
-          <div className="space-y-1">
-            {/* What-you-can-send note, always visible. Every route is within
+      {/* Footer (idea 15): the name, four tiles, "Back to top", the demo note,
+          then the name again in huge letters cut off by the bottom edge (idea 20).
+          On phones the cut sits on top of the tab bar. */}
+      <footer className="overflow-hidden border-t border-line">
+        <div className="mx-auto max-w-5xl safe-x pt-10 pb-8">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <p className="font-display text-3xl font-bold text-ink sm:text-4xl">RaastaShare</p>
+            <button type="button" data-testid="back-to-top" className="btn btn-secondary text-base"
+              onClick={() => window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' })}>
+              Back to top <ArrowRightIcon size={18} className="-rotate-90" />
+            </button>
+          </div>
+          <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {/* What-you-can-send, always visible. Every route is within
                 Pakistan, so it speaks to what is allowed rather than customs.
                 It opens to the same list senders tick on the Send page. */}
-            <details className="rule-details" data-testid="customs-note">
-              <summary className="inline-flex min-h-11 cursor-pointer items-center font-bold text-ink underline underline-offset-2">
-                Check what you&rsquo;re allowed to send
+            <details className="rule-details group rounded-surface border-[1.5px] border-ink bg-surface p-4" data-testid="customs-note">
+              <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden">
+                <span className="flex items-center justify-between gap-2 font-display text-xl font-bold text-ink">
+                  What can&rsquo;t go <ChevronDownIcon size={20} className="shrink-0 transition-transform duration-(--dur-base) ease-[var(--ease-out)] group-open:rotate-180 motion-reduce:transition-none" />
+                </span>
+                <span className="mt-1 block text-sm text-muted">Check what you&rsquo;re allowed to send.</span>
               </summary>
-              <ul className="mb-2 list-disc space-y-1 pl-5">
+              <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">
                 {PROHIBITED.map((line) => <li key={line}>{line}</li>)}
               </ul>
             </details>
+            <FooterTile href="#/about" testId="about-link" title="About this demo" text="Who made it, and what is real and what is simulated." />
+            <FooterTile href="#/sender" title="Post a parcel" text="Find a traveller already going your way." />
+            <FooterTile href="#/carrier" title="Post a journey" text="Earn from the space you have spare." />
+          </div>
+          <div className="mt-6 flex flex-col gap-3 text-sm text-muted sm:flex-row sm:items-center sm:justify-between">
             <p>
               {onReset
-                ? 'Student prototype. All people and trips are fictional; codes and payments are simulated. '
-                : 'Student prototype. Accounts and trips are real; codes and payments are simulated. '}
-              <a href="#/about" data-testid="about-link" className="font-bold text-brand-ink underline underline-offset-2">About this demo</a>
+                ? 'Student prototype. All people and trips are fictional; codes and payments are simulated.'
+                : 'Student prototype. Accounts and trips are real; codes and payments are simulated.'}
             </p>
+            <div className="flex shrink-0 flex-wrap gap-3 self-start sm:self-auto">
+              {install && (
+                <button type="button" onClick={install} data-testid="install-app"
+                  className="btn btn-secondary text-base">
+                  Install the app
+                </button>
+              )}
+              {/* Shared data is never wiped from one person's browser */}
+              {onReset && (
+                <button type="button" onClick={onReset} data-testid="reset-demo"
+                  className="btn btn-secondary text-base">
+                  Reset demo data
+                </button>
+              )}
+            </div>
           </div>
-          <div className="flex shrink-0 flex-wrap gap-3 self-start sm:self-auto">
-            {install && (
-              <button type="button" onClick={install} data-testid="install-app"
-                className="btn btn-secondary text-base">
-                Install the app
-              </button>
-            )}
-            {/* Shared data is never wiped from one person's browser */}
-            {onReset && (
-              <button type="button" onClick={onReset} data-testid="reset-demo"
-                className="btn btn-secondary text-base">
-                Reset demo data
-              </button>
-            )}
-          </div>
+        </div>
+        {/* Idea 20: the name, huge, cut off by the bottom edge. A picture of
+            the name (the real one is above), so screen readers skip it. */}
+        <div aria-hidden="true" className="footer-wordmark mx-auto max-w-5xl safe-x mb-[calc(3.5625rem+env(safe-area-inset-bottom))] md:mb-0">
+          <p className="whitespace-nowrap font-display font-bold leading-none tracking-[-0.04em] text-ink select-none">RaastaShare</p>
         </div>
       </footer>
 
@@ -287,7 +334,10 @@ export default function Layout({ currentPage, onReset, profile, setProfile, onSi
             }`}
           >
             {/* Icon and label together: quicker to find than a word alone */}
-            <item.Icon size={22} />
+            <span className="relative">
+              <item.Icon size={22} />
+              {item.page === 'delivery' && deliveryWaiting && <WaitingDot className="-right-1.5 -top-0.5 ring-surface" />}
+            </span>
             {item.label}
           </a>
         ))}

@@ -11,6 +11,7 @@ import { createSampleData } from '../data/sampleData.js'
 import HeroMap from '../components/HeroMap.jsx'
 import RouteJoin from '../components/RouteJoin.jsx'
 import { firstWithRole } from '../lib/profile.js'
+import { prefersReducedMotion } from '../lib/motion.js'
 import { CodeStickers, CountUp, CursorLabel, InkFill, LineByLine, RouteTicker, ScrollRoad, TornCover, usePageFade, useParallax, useReducedMotion } from '../components/HomeMotion.jsx'
 // Dev-only (break-ui): worst-case data and its switch. Left out of the
 // production build, where import.meta.env.DEV is false.
@@ -70,15 +71,13 @@ function roadTime(hours) {
 const WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten']
 const inWords = (n) => WORDS[n] ?? String(n)
 
-// Pointing at (or focusing) a route shows it on the small map beside the
-// list (motion demo 11, desktop only), and a "Find a carrier" label follows
-// the mouse over the list (demo 14).
+// A "Find a carrier" label follows the mouse over the list (motion demo 14).
+// Demo 11 (a small map beside the list) was taken out: it repeated the map
+// at the top of the page.
 function RouteList({ routes, onChoose }) {
-  const [shown, setShown] = useState(routes.find((r) => r.to === 'Lahore') ?? routes[0])
   const area = useRef(null)
   return (
-    <div className="mt-8 lg:grid lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:items-start lg:gap-12">
-    <div ref={area} className="relative">
+    <div ref={area} className="relative mt-8">
     <CursorLabel area={area}>Find a carrier →</CursorLabel>
     <ul data-testid="route-list" className="border-t border-line">
       {routes.map(({ from, to, fromCode, toCode, hours }) => {
@@ -86,7 +85,6 @@ function RouteList({ routes, onChoose }) {
         return (
         <li key={to}>
           <a href={fromCode && toCode ? `#/sender/${fromCode}-${toCode}` : '#/sender'} onClick={onChoose} data-testid="route-link"
-            onMouseEnter={() => setShown({ from, to })} onFocus={() => setShown({ from, to })}
             className="flex min-h-16 items-center gap-4 border-b border-line py-3 text-ink no-underline transition-colors
                        duration-(--dur-press) ease-[var(--ease-out)] hover:bg-surface/60 active:bg-sunk">
             <span className="min-w-0 flex-1">
@@ -105,20 +103,16 @@ function RouteList({ routes, onChoose }) {
       })}
     </ul>
     </div>
-    {shown && (
-      <div className="sticky top-24 hidden lg:block" aria-hidden="true" data-testid="route-preview">
-        <HeroMap from={shown.from} to={shown.to} changed preview />
-      </div>
-    )}
-    </div>
   )
 }
 
 // One line of the price comparison: a name, a price, and a bar drawn to scale.
 // It sits on the label-black band, so everything is white.
-// Motion demos 3 and 5: once the torn cover has peeled away (`start`), the
-// price counts up and its bar grows; the courier's estimate is drawn as an
-// outline that fills with ink as the band scrolls up the screen (`band`).
+// Motion demo 3: once the torn cover has peeled away (`start`), the price
+// counts up and its bar grows.
+// Idea 9: the courier price is only our estimate, so it stays an outline;
+// RaastaShare's exact price is solid. Motion demo 5: that solid price fills
+// in with ink as the band scrolls up the screen (`band`).
 function PriceRow({ name, note, price, highlight, start, band }) {
   const amount = <CountUp to={price} start={start} format={formatPKR} />
   return (
@@ -129,7 +123,7 @@ function PriceRow({ name, note, price, highlight, start, band }) {
           <span className="block text-on-brand-soft">{note}</span>
         </p>
         <p className="whitespace-nowrap font-display text-4xl font-bold tabular-nums leading-none sm:text-7xl">
-          {highlight ? amount : <InkFill target={band}>{amount}</InkFill>}
+          {highlight ? <InkFill target={band}>{amount}</InkFill> : <span className="ink-outline">{amount}</span>}
         </p>
       </div>
       <div className="mt-3 h-4 rounded-full bg-white/15" aria-hidden="true">
@@ -313,19 +307,24 @@ const STEPS = [
 // step to show when. It waits while the pointer or keyboard focus is inside,
 // and stops for good once someone picks a step. Off with reduced motion.
 const STEP_MS = 5000
-// Motion demo 6: on the pickup pass, a dot pulses twice to say "tap me";
-// tapping it opens a short note.
-function PassDot() {
+// Idea 16 (and motion demo 6): dots beside the pickup pass, each pulsing
+// twice to say "tap me". Tapping one opens a short note about that part of
+// the pass; Tab reaches them and Enter or Space opens them.
+const PASS_NOTES = [
+  { at: 'top-[38%]', label: 'Who is carrying it?', note: `The carrier passed all four checks for this trip. Their name is on the pass, so you know who to hand it to.`, testId: 'pass-dot-carrier' },
+  { at: 'top-[66%]', label: 'What is the pickup code for?', note: 'The carrier types this code at pickup. No phone call needed.', testId: 'pass-dot' },
+]
+function PassDot({ at, label, note, testId }) {
   const [open, setOpen] = useState(false)
   return (
-    <span className="absolute -right-3 top-[64%] z-10 sm:-right-4">
+    <span className={`absolute -right-3 ${at} z-10 sm:-right-4`}>
       <button type="button" className="pass-dot relative grid size-7 cursor-pointer place-items-center rounded-full border-2 border-ink bg-surface"
-        aria-expanded={open} aria-label="What is the pickup code for?" onClick={() => setOpen((o) => !o)} data-testid="pass-dot">
+        aria-expanded={open} aria-label={label} onClick={() => setOpen((o) => !o)} data-testid={testId}>
         <span className="size-2 rounded-full bg-ink" />
       </button>
       {open && (
         <span role="note" className="absolute right-9 top-0 w-52 rounded-control border-[1.5px] border-ink bg-surface px-3 py-2 text-sm text-ink step-swap">
-          The carrier types this code at pickup. No phone call needed.
+          {note}
         </span>
       )}
     </span>
@@ -423,7 +422,7 @@ function Walkthrough() {
           <Phone label={step.phone}>
             <div key={current} className="step-swap">{step.screen}</div>
           </Phone>
-          {current === STEPS.length - 1 && <PassDot key="dot" />}
+          {current === STEPS.length - 1 && PASS_NOTES.map((dot) => <PassDot key={dot.testId} {...dot} />)}
         </div>
       </div>
     </div>
@@ -435,10 +434,7 @@ function Walkthrough() {
 // in matching.js, the codes and held payment in Delivery.jsx, the chat).
 const QUESTIONS = [
   { q: 'What can I send?', a: (
-    <>
-      <p>Documents, small parcels, fragile items, perishables and bulky items, as long as they suit the carrier's vehicle and fit the space they have spare. Never:</p>
-      <ul className="mt-2 list-disc space-y-1 pl-5">{PROHIBITED.map((line) => <li key={line}>{line}</li>)}</ul>
-    </>
+    <p>Documents, small parcels, fragile items, perishables and bulky items, as long as they suit the carrier's vehicle and fit the space they have spare. The things that can never go are listed under &ldquo;What can&rsquo;t go&rdquo; above.</p>
   ) },
   { q: 'How is the carrier chosen?', a: (
     <p>Every carrier on your route is checked for route, timing, space and vehicle. Those who pass all four are ranked by a score out of 100. Star ratings are shown beside each name, but they do not change the score.</p>
@@ -454,9 +450,44 @@ const QUESTIONS = [
   ) },
 ]
 
+// Idea 18: a small square box with how many items a list has, beside its
+// heading. The number is counted from the list itself, so it is never wrong.
+function CountBox({ count, what }) {
+  return (
+    <span className="ml-3 inline-grid min-w-[1.6em] place-items-center rounded-control border-2 border-ink px-1.5 align-middle font-display text-[0.45em] leading-[1.5] tabular-nums"
+      data-testid="count-box">
+      <span aria-hidden="true">{count}</span>
+      <span className="sr-only">({count} {what})</span>
+    </span>
+  )
+}
+
+// Idea 14: what can never be sent, as its own short section in two columns
+// with thin lines (the same list senders tick on the Send page).
+function CantGo() {
+  return (
+    <section id="cant-go" className="scroll-mt-24" data-testid="cant-go">
+      <h2 className="text-4xl font-bold sm:text-6xl">What can&rsquo;t go</h2>
+      <p className="mt-2 max-w-2xl text-lg text-muted">
+        Never send any of these. Every sender ticks this list before a parcel is posted.
+      </p>
+      <ul className="mt-6 grid border-t border-line sm:grid-cols-2 sm:gap-x-10">
+        {PROHIBITED.map((line) => (
+          <li key={line} className="flex min-h-14 items-center gap-3 border-b border-line py-3 text-lg font-bold">
+            <span aria-hidden="true" className="grid size-6 shrink-0 place-items-center rounded-control bg-ink text-sm text-paper">&times;</span>
+            {line.replace(/^No (.)/, (_, first) => first.toUpperCase())}
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+// Idea 12: on desktop the heading and a next step sit on the left and the
+// questions on the right; phones keep one column.
 function Questions() {
   return (
-    <div className="mt-6 max-w-3xl border-t border-line" data-testid="questions">
+    <div className="max-w-3xl border-t border-line lg:mt-0" data-testid="questions">
       {QUESTIONS.map(({ q, a }) => (
         <details key={q} className="rule-details group border-b border-line">
           <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 py-3 text-lg font-bold text-ink [&::-webkit-details-marker]:hidden">
@@ -507,6 +538,12 @@ function PhotoBand() {
               className={`${theme} size-full object-cover`} />
           ))}
         </div>
+        {/* Idea 21: crop marks inside the corners, like the frame round the
+            Home map. They stay still while the photo moves. */}
+        {['left-3 top-3 border-l-2 border-t-2', 'right-3 top-3 border-r-2 border-t-2',
+          'bottom-3 left-3 border-b-2 border-l-2', 'bottom-3 right-3 border-b-2 border-r-2'].map((corner) => (
+          <span key={corner} aria-hidden="true" className={`photo-corner pointer-events-none absolute size-6 ${corner}`} />
+        ))}
       </div>
       <div className="self-center px-5 py-9 sm:px-12 sm:py-14">
         <h2 className="text-4xl font-bold sm:text-6xl">Already on the road</h2>
@@ -545,6 +582,124 @@ function CostBand() {
         <PriceRow name="RaastaShare" highlight price={calculatePrice(DEMO_KG)} start={start} band={band}
           note={`${keepTogether(formatPKR(BASE_FEE))} base + ${keepTogether(formatPKR(FEE_PER_KG))} × ${DEMO_KG}\u00a0kg`} />
       </ul>
+    </section>
+  )
+}
+
+// Idea 6: on phones, once the route finder has scrolled off the top, a slim
+// black bar with the chosen route and "Find a carrier" sits just above the
+// tab bar. It goes again when the closing section (which has its own
+// buttons) comes on screen, and stays gone below it. It just appears: no
+// slide. Hidden from md up, where the header menu is always there.
+function usePinnedBar() {
+  const [show, setShow] = useState(false)
+  useEffect(() => {
+    const finder = document.querySelector('[data-testid="route-picker"]')
+    const closing = document.querySelector('[data-testid="closing-split"]')
+    if (!finder || !closing || !('IntersectionObserver' in window)) return
+    const state = { pastFinder: false, nearClosing: false }
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        const above = !entry.isIntersecting && entry.boundingClientRect.top < 0
+        if (entry.target === finder) state.pastFinder = above
+        else state.nearClosing = entry.isIntersecting || above
+      }
+      setShow(state.pastFinder && !state.nearClosing)
+    })
+    observer.observe(finder)
+    observer.observe(closing)
+    return () => observer.disconnect()
+  }, [])
+  return show
+}
+function PinnedFinder({ from, to, onGo }) {
+  const show = usePinnedBar()
+  if (!show || from === to) return null
+  return (
+    <div className="fixed inset-x-0 bottom-[calc(3.5625rem+env(safe-area-inset-bottom))] z-10 bg-brand text-white md:hidden" data-testid="pinned-finder">
+      <div className="safe-x flex items-center justify-between gap-3 py-2">
+        <p className="min-w-0 font-mono font-semibold" aria-label={`${from} to ${to}`}>
+          {CITY_CODES[from]} &rarr; {CITY_CODES[to]}
+        </p>
+        <a href={`#/sender/${CITY_CODES[from]}-${CITY_CODES[to]}`} onClick={onGo}
+          className="btn btn-secondary shrink-0 gap-2 no-underline">
+          Find a carrier <ArrowRightIcon size={18} />
+        </a>
+      </div>
+    </div>
+  )
+}
+
+// Idea 23: "Where your money goes", four line drawings joined by dashed
+// arrows (money held, pickup code, delivery code, carrier paid), and a loop
+// underneath for the ratings both people leave. The order is the real order
+// in Delivery.jsx. Ink lines on kraft; one red dot for the money held.
+const MONEY_STEPS = [
+  { title: 'Money held', text: 'Both of you accept. RaastaShare holds the fee; the carrier cannot touch it yet.', icon: 'held' },
+  { title: 'Pickup code', text: 'The carrier types the pickup code at the door. The parcel is on its way.', icon: 'pickup' },
+  { title: 'Delivery code', text: 'At the other end the receiver reads out the delivery code.', icon: 'delivery' },
+  { title: 'Carrier paid', text: 'Only now is the fee released to the carrier.', icon: 'paid' },
+]
+function MoneyIcon({ kind }) {
+  const line = { fill: 'none', stroke: 'currentColor', strokeWidth: 2.5, strokeLinejoin: 'round', strokeLinecap: 'round' }
+  return (
+    <svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true" className="shrink-0 text-ink">
+      {kind === 'held' && (<>
+        <rect x="10" y="22" width="44" height="30" {...line} />
+        <path d="M10 30h44M32 22v8" {...line} />
+        <circle cx="48" cy="16" r="6" className="fill-hold" />
+      </>)}
+      {kind === 'pickup' && (<>
+        <rect x="18" y="6" width="28" height="52" {...line} />
+        <text x="32" y="36" textAnchor="middle" className="fill-current font-mono text-[10px] font-semibold">4827</text>
+      </>)}
+      {kind === 'delivery' && (<>
+        <path d="M10 30 32 12l22 18v24H10z" {...line} />
+        <rect x="26" y="38" width="12" height="16" {...line} />
+      </>)}
+      {kind === 'paid' && (<>
+        <rect x="8" y="18" width="48" height="30" {...line} />
+        <circle cx="32" cy="33" r="7" {...line} />
+        <path d="M14 24h4M46 42h4" {...line} />
+      </>)}
+    </svg>
+  )
+}
+function MoneyFlow() {
+  return (
+    <section data-testid="money-flow">
+      <h2 className="text-4xl font-bold sm:text-6xl">Where your money goes</h2>
+      <p className="mt-2 max-w-2xl text-lg text-muted">
+        Four steps, always in this order. Payments are simulated in this student prototype.
+      </p>
+      <ol className="mt-8 grid gap-8 sm:grid-cols-2 lg:grid-cols-4 lg:gap-6">
+        {MONEY_STEPS.map(({ title, text, icon }, index) => (
+          <li key={title} className="relative">
+            <div className="flex items-center gap-3">
+              <MoneyIcon kind={icon} />
+              {/* Dashed arrow to the next step (desktop, where they sit in a row) */}
+              {index < MONEY_STEPS.length - 1 && (
+                <svg aria-hidden="true" className="hidden h-4 min-w-0 flex-1 text-ink lg:block" viewBox="0 0 100 16" preserveAspectRatio="none">
+                  <path d="M0 8h92" stroke="currentColor" strokeWidth="2" strokeDasharray="6 5" vectorEffect="non-scaling-stroke" />
+                  <path d="M90 2l8 6-8 6" fill="none" stroke="currentColor" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+                </svg>
+              )}
+            </div>
+            <p className="mt-3 flex items-baseline gap-2">
+              <span className="font-display text-2xl font-bold">{index + 1}.</span>
+              <span className="font-display text-2xl font-bold">{title}</span>
+            </p>
+            <p className="mt-1 text-muted">{text}</p>
+          </li>
+        ))}
+      </ol>
+      {/* The loop: ratings from this trip help the next sender choose */}
+      <div className="mt-8 flex items-center gap-3 border-t-2 border-dashed border-line pt-4 text-lg">
+        <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" className="shrink-0 text-ink">
+          <path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4h-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+        <p><strong>Then both of you rate the trip,</strong> which helps the next sender choose a carrier.</p>
+      </div>
     </section>
   )
 }
@@ -646,7 +801,7 @@ export default function Home({ profile, setProfile }) {
           {/* Motion demos 2 and 1: code tags drop beside the heading, and a
               road draws itself under it as you scroll */}
           <h2 className="text-4xl font-bold sm:text-6xl">
-            Routes we cover <CodeStickers codes={routes.slice(0, 4).map((r) => r.toCode || r.to)} />
+            Routes we cover<CountBox count={routes.length} what="routes" /> <CodeStickers codes={routes.slice(0, 4).map((r) => r.toCode || r.to)} />
           </h2>
           <p className="mt-2 max-w-2xl text-lg text-muted">
             From {routes[0].from} to {routes.length === 1 ? 'one other city' : `the ${inWords(routes.length)} other cities`}.
@@ -663,9 +818,22 @@ export default function Home({ profile, setProfile }) {
       {/* Price comparison from the proposal, on a label-black band */}
       <CostBand />
 
-      {/* Questions people ask before trusting a stranger with a parcel */}
-      <section>
-        <h2 className="text-4xl font-bold sm:text-6xl">FAQ&rsquo;s</h2>
+      {/* Where your money goes (idea 23) */}
+      <MoneyFlow />
+
+      {/* What can never be sent (idea 14) */}
+      <CantGo />
+
+      {/* Questions people ask before trusting a stranger with a parcel.
+          Desktop: heading and button on the left, questions on the right (idea 12). */}
+      <section className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-10">
+        <div className="lg:sticky lg:top-6 lg:self-start">
+          <h2 className="text-4xl font-bold sm:text-6xl">FAQ&rsquo;s<CountBox count={QUESTIONS.length} what="questions" /></h2>
+          <button type="button" className="btn btn-primary mt-5"
+            onClick={() => document.getElementById('cant-go')?.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth' })}>
+            Check what you can send
+          </button>
+        </div>
         <Questions />
       </section>
 
@@ -681,6 +849,7 @@ export default function Home({ profile, setProfile }) {
           <a href="#/carrier" className="btn btn-primary" onClick={become('carrier')}>Post a journey</a>
         </div>
       </section>
+      <PinnedFinder from={route.from} to={route.to} onGo={become('sender')} />
       {import.meta.env.DEV && <DataToggle current={dataMode} />}
     </div>
   )

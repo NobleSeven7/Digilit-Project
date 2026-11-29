@@ -1852,3 +1852,20 @@ Two mockups were shown (keep the map, or remove it); he chose to keep the map.
 - **Checked:** `check:design` passes, 25 of 25 browser tests. At 1365 × 688
   the "Find a carrier" button's bottom is at 563px. Screenshots in
   `/mnt/project-files/hero-headline/`.
+
+## Stage 69: ideas from the recorded websites (29 Nov 2026)
+
+Ahmad picked ideas 6, 9, 12, 14, 15, 16, 18, 20, 21, 22 and 23 from the ideas
+page made from his screen recordings. Each is listed in DESIGN.md ("Ideas from
+the recorded websites").
+
+- **Home:** "What can't go" section (14) and the FAQ in two columns with a
+  "Check what you can send" button (12); count boxes beside "Routes we cover"
+  and "FAQ's" (18); the courier estimate stays an outline while RaastaShare's
+  price fills in (9); two tap-to-explain dots on the pickup pass (16); crop
+  marks on the terminal photo (21); "Where your money goes" (23); a pinned
+  "Find a carrier" bar on phones (6).
+- **Every page:** a fuller footer with tiles and "Back to top" (15), the name
+  in huge letters cut off at the bottom (20), and a red dot on the Delivery
+  tab when a delivery is waiting on you (22, `waitingOnYou` in delivery.js,
+  with unit tests).
