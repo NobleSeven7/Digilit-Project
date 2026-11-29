@@ -4,7 +4,7 @@ import { createSampleData } from '../data/sampleData.js'
 import { STATUS, DELIVERY, FLAG_AFTER_HOURS } from '../data/constants.js'
 import { clearSyncLog, noteInSyncLog } from './webhook.js'
 import { anotherCarrierFits, isAvailable } from './matching.js'
-import { toInputValue } from './format.js'
+import { pakistanToday, toInputValue } from './format.js'
 
 const KEY = 'raastashare-data-v1'
 
@@ -78,7 +78,7 @@ export function refreshSampleDates(state, now = new Date()) {
   if (!anchor) return state
   // The sample was created the day before the anchor journey departs.
   const created = new Date(anchor.departure); created.setDate(created.getDate() - 1)
-  const n = daysBetween(created, now)
+  const n = daysBetween(created, pakistanToday(now))
   if (n <= 0) return state
   // Dates and times of day ("tomorrow 8 am") move by whole days. Timestamps
   // such as "posted 3 hours ago" move by the exact time that has passed, so

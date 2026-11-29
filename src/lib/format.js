@@ -33,9 +33,17 @@ export function pkTime(value) {
   return new Date(`${String(value).slice(0, 16)}:00+05:00`).getTime()
 }
 
-// A date some days from today at a fixed hour, e.g. dayAt(1, 18) = tomorrow 6 pm.
+// Today's date in Pakistan (a Date at midnight; only the calendar day counts).
+// The app reads departures and deadlines as Pakistan time (pkTime), so
+// "today" and "tomorrow" must be Pakistan's too, whatever the phone's zone.
+export function pakistanToday(now = new Date()) {
+  const [y, m, d] = toPakistanTime(now).slice(0, 10).split('-').map(Number)
+  return new Date(y, m - 1, d)
+}
+
+// A date some days from today (in Pakistan) at a fixed hour, e.g. dayAt(1, 18) = tomorrow 6 pm.
 export function dayAt(daysFromToday, hour, minute = 0) {
-  const d = new Date()
+  const d = pakistanToday()
   d.setDate(d.getDate() + daysFromToday)
   d.setHours(hour, minute, 0, 0)
   return toInputValue(d)
