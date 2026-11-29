@@ -6,7 +6,7 @@ import { MAX_MESSAGE } from '../data/constants.js'
 import { formatShort } from '../lib/format.js'
 import { ChatIcon } from './Icons.jsx'
 
-export default function DeliveryChat({ messages, me, canWrite, closed, notReady, onSend, people }) {
+export default function DeliveryChat({ messages, me, canWrite, closed, onSend, people }) {
   const [text, setText] = useState('')
   const trimmed = text.trim()
 
@@ -27,50 +27,42 @@ export default function DeliveryChat({ messages, me, canWrite, closed, notReady,
         to meet here, with no need to share phone numbers.
       </p>
 
-      {notReady ? (
-        <p className="mt-3 rounded-surface bg-sunk px-3 py-3" data-testid="chat-not-ready">
-          Chat is not switched on yet. The team needs to run the database step for it.
-        </p>
+      {messages.length === 0 ? (
+        <p className="mt-3 text-muted" data-testid="chat-empty">No messages yet.</p>
       ) : (
-        <>
-          {messages.length === 0 ? (
-            <p className="mt-3 text-muted" data-testid="chat-empty">No messages yet.</p>
-          ) : (
-            <ol className="mt-3 space-y-2" aria-label="Messages" data-testid="chat-list">
-              {messages.map((m) => {
-                const mine = me && m.authorName === me.name && m.authorRole === me.role
-                return (
-                  <li key={m.id} data-testid="chat-message"
-                    className={`max-w-[85%] rounded-surface px-3 py-2 ${mine ? 'ml-auto bg-brand-tint' : 'bg-sunk'}`}>
-                    <p className="text-sm">
-                      <strong>{mine ? 'You' : m.authorName}</strong>
-                      <span className="text-muted"> ({m.authorRole}), {formatShort(m.createdAt)}</span>
-                    </p>
-                    <p className="mt-0.5 whitespace-pre-wrap break-words">{m.body}</p>
-                  </li>
-                )
-              })}
-            </ol>
-          )}
+        <ol className="mt-3 space-y-2" aria-label="Messages" data-testid="chat-list">
+          {messages.map((m) => {
+            const mine = me && m.authorName === me.name && m.authorRole === me.role
+            return (
+              <li key={m.id} data-testid="chat-message"
+                className={`max-w-[85%] rounded-surface px-3 py-2 ${mine ? 'ml-auto bg-brand-tint' : 'bg-sunk'}`}>
+                <p className="text-sm">
+                  <strong>{mine ? 'You' : m.authorName}</strong>
+                  <span className="text-muted"> ({m.authorRole}), {formatShort(m.createdAt)}</span>
+                </p>
+                <p className="mt-0.5 whitespace-pre-wrap break-words">{m.body}</p>
+              </li>
+            )
+          })}
+        </ol>
+      )}
 
-          {canWrite && !closed && (
-            <form className="mt-4" onSubmit={handleSubmit}>
-              <label className="label" htmlFor="chat-input">Write a message</label>
-              <textarea id="chat-input" data-testid="chat-input" className="field min-h-20" rows={2}
-                maxLength={MAX_MESSAGE} value={text} onChange={(e) => setText(e.target.value)}
-                enterKeyHint="send" />
-              <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
-                <span className="text-sm text-muted tabular-nums">{text.length} / {MAX_MESSAGE}</span>
-                <button type="submit" className="btn btn-primary" data-testid="chat-send" disabled={!trimmed}>
-                  Send message
-                </button>
-              </div>
-            </form>
-          )}
-          {canWrite && closed && (
-            <p className="mt-3 text-sm text-muted">This delivery has ended, so the chat is closed.</p>
-          )}
-        </>
+      {canWrite && !closed && (
+        <form className="mt-4" onSubmit={handleSubmit}>
+          <label className="label" htmlFor="chat-input">Write a message</label>
+          <textarea id="chat-input" data-testid="chat-input" className="field min-h-20" rows={2}
+            maxLength={MAX_MESSAGE} value={text} onChange={(e) => setText(e.target.value)}
+            enterKeyHint="send" />
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
+            <span className="text-sm text-muted tabular-nums">{text.length} / {MAX_MESSAGE}</span>
+            <button type="submit" className="btn btn-primary" data-testid="chat-send" disabled={!trimmed}>
+              Send message
+            </button>
+          </div>
+        </form>
+      )}
+      {canWrite && closed && (
+        <p className="mt-3 text-sm text-muted">This delivery has ended, so the chat is closed.</p>
       )}
     </section>
   )

@@ -48,7 +48,7 @@ function Slot({ kind, title, value, canAdd, busy, onPick }) {
   )
 }
 
-export default function PhotoProof({ delivery, isCarrier, canAddPickup, canAddDropoff, notReady, onAdd, problem }) {
+export default function PhotoProof({ delivery, isCarrier, canAddPickup, canAddDropoff, onAdd, problem }) {
   const [busy, setBusy] = useState(null) // 'pickup' | 'dropoff' while saving
   async function handlePick(kind, file) {
     setBusy(kind)
@@ -65,18 +65,12 @@ export default function PhotoProof({ delivery, isCarrier, canAddPickup, canAddDr
           ? 'Take a photo of the parcel when you pick it up and when you hand it over. It helps if anyone reports damage later.'
           : 'The carrier can add a photo of the parcel at pickup and at drop-off. Only the two of you and the admin can see them.'}
       </p>
-      {notReady ? (
-        <p className="mt-3 rounded-surface bg-sunk px-3 py-3">
-          Photos are not switched on yet. The team needs to run the database step for them.
-        </p>
-      ) : (
-        <div className="mt-3 grid grid-cols-2 gap-3">
-          <Slot kind="pickup" title="At pickup" value={delivery.pickupPhoto}
-            canAdd={isCarrier && canAddPickup} busy={busy === 'pickup'} onPick={handlePick} />
-          <Slot kind="dropoff" title="At drop-off" value={delivery.dropoffPhoto}
-            canAdd={isCarrier && canAddDropoff} busy={busy === 'dropoff'} onPick={handlePick} />
-        </div>
-      )}
+      <div className="mt-3 grid grid-cols-2 gap-3">
+        <Slot kind="pickup" title="At pickup" value={delivery.pickupPhoto}
+          canAdd={isCarrier && canAddPickup} busy={busy === 'pickup'} onPick={handlePick} />
+        <Slot kind="dropoff" title="At drop-off" value={delivery.dropoffPhoto}
+          canAdd={isCarrier && canAddDropoff} busy={busy === 'dropoff'} onPick={handlePick} />
+      </div>
       {problem && <p role="alert" className="mt-3 font-bold text-fail">{problem}</p>}
     </section>
   )

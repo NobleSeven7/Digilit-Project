@@ -15,7 +15,7 @@ import RouteLine from '../components/RouteLine.jsx'
 import StatusBadge from '../components/StatusBadge.jsx'
 import SuccessTick from '../components/SuccessTick.jsx'
 import posthog, { posthogEnabled } from '../lib/posthog.js'
-import { serverEnabled, enterCode, cancelDelivery, uploadPhoto, upgradesReady } from '../lib/server.js'
+import { serverEnabled, enterCode, cancelDelivery, uploadPhoto } from '../lib/server.js'
 import { makeId } from '../lib/format.js'
 import { ratingBy } from '../lib/ratings.js'
 import { shrinkToBlob, shrinkToDataUrl } from '../lib/photo.js'
@@ -556,7 +556,6 @@ export default function Delivery({ state, save, id, profile, setProfile, reload 
   const reporting = reportingFor === delivery.id
   const cancelling = cancellingFor === delivery.id
   const takesPart = isSender || isCarrier
-  const notReady = serverEnabled && !upgradesReady
   const chatMessages = state.messages.filter((m) => m.deliveryId === delivery.id)
   const people = `${isolate(shipment.senderName)} and ${isolate(journey.carrierName)}`
   const photosShown = [DELIVERY.AWAITING_PICKUP, DELIVERY.IN_TRANSIT, DELIVERY.DELIVERED,
@@ -732,7 +731,7 @@ export default function Delivery({ state, save, id, profile, setProfile, reload 
                   otherName={isolate(isSender ? journey.carrierName : shipment.senderName)}
                   given={ratingBy(state.ratings, delivery.id, profile.role)}
                   received={ratingBy(state.ratings, delivery.id, isSender ? 'carrier' : 'sender')}
-                  canRate notReady={notReady} onRate={rate} />
+                  canRate onRate={rate} />
               )}
               <a href="#/dashboard" className="btn btn-secondary mt-4">See the dashboard</a>
             </section>
@@ -801,24 +800,18 @@ export default function Delivery({ state, save, id, profile, setProfile, reload 
                 Matches page{isSender ? ' so you can choose another carrier' : ''}.{' '}
                 {isolate(journey.carrierName)} will not be offered this parcel again.
               </p>
-              {notReady ? (
-                <p className="mt-3 rounded-surface bg-sunk px-3 py-3">
-                  Cancelling is not switched on yet. The team needs to run the database step for it.
-                </p>
-              ) : (
-                <fieldset className="mt-3 space-y-1">
-                  <legend className="label">Why are you cancelling?</legend>
-                  {CANCEL_REASONS.map((text) => (
-                    <label key={text} className="flex min-h-12 cursor-pointer items-center gap-3 rounded-control px-2 active:bg-sunk hover:bg-sunk">
-                      <input type="radio" name="cancel-reason" className="size-5 shrink-0"
-                        checked={cancelReason === text} onChange={() => setCancelReason(text)} />
-                      <span>{text}</span>
-                    </label>
-                  ))}
-                </fieldset>
-              )}
+              <fieldset className="mt-3 space-y-1">
+                <legend className="label">Why are you cancelling?</legend>
+                {CANCEL_REASONS.map((text) => (
+                  <label key={text} className="flex min-h-12 cursor-pointer items-center gap-3 rounded-control px-2 active:bg-sunk hover:bg-sunk">
+                    <input type="radio" name="cancel-reason" className="size-5 shrink-0"
+                      checked={cancelReason === text} onChange={() => setCancelReason(text)} />
+                    <span>{text}</span>
+                  </label>
+                ))}
+              </fieldset>
               <div className="mt-4 flex flex-wrap gap-3">
-                <button type="button" className="btn btn-primary" disabled={!cancelReason || notReady}
+                <button type="button" className="btn btn-primary" disabled={!cancelReason}
                   onClick={handleCancel} data-testid="confirm-cancel">
                   Cancel and refund
                 </button>
@@ -863,7 +856,7 @@ export default function Delivery({ state, save, id, profile, setProfile, reload 
 
           {/* Photo proof (private: the two people and the admin) */}
           {photosShown && (takesPart || profile.isAdmin) && (
-            <PhotoProof delivery={delivery} isCarrier={isCarrier} notReady={notReady}
+            <PhotoProof delivery={delivery} isCarrier={isCarrier}
               canAddPickup={[DELIVERY.AWAITING_PICKUP, DELIVERY.IN_TRANSIT].includes(delivery.status)}
               canAddDropoff={[DELIVERY.IN_TRANSIT, DELIVERY.DELIVERED].includes(delivery.status)}
               onAdd={addPhoto} problem={photoProblem} />
@@ -872,7 +865,7 @@ export default function Delivery({ state, save, id, profile, setProfile, reload 
           {/* Messages between the two people on this delivery */}
           {(takesPart || profile.isAdmin) ? (
             <DeliveryChat key={`${delivery.id}-${profile.role}-${profile.name}`} messages={chatMessages} me={takesPart ? profile : null} canWrite={takesPart}
-              closed={CHAT_CLOSED.includes(delivery.status)} notReady={notReady}
+              closed={CHAT_CLOSED.includes(delivery.status)}
               onSend={sendMessage} people={people} />
           ) : (
             <p className="text-sm text-muted" data-testid="chat-private">

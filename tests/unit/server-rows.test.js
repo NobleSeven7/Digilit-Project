@@ -62,6 +62,12 @@ test('only changed records are sent', () => {
   assert.equal(hasChanges(changesBetween(before, before)), false)
 })
 
+test('an update sends only the columns that changed, so it cannot undo someone else\'s change', () => {
+  const before = { journeys: [journey], shipments: [shipment], deliveries: [delivery] }
+  const after = { ...before, shipments: [{ ...shipment, status: 'Matched' }] }
+  assert.deepEqual(changesBetween(before, after).update.shipments, [{ id: 's-1', status: 'Matched' }])
+})
+
 test('a new delivery sends its codes; a removed one is listed for removal', () => {
   const base = { journeys: [journey], shipments: [shipment], deliveries: [] }
   const added = changesBetween(base, { ...base, deliveries: [delivery] })

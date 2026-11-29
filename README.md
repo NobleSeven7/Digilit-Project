@@ -144,8 +144,17 @@ it, the app keeps everything in the browser with demo profiles, as before.
 6. Run `database/05-upgrades.sql`: live updates (every open screen shows
    changes at once), chat and star ratings for each delivery, private photo
    proof (a storage bucket called `parcel-photos`), and cancelling before
-   pickup with a refund made by the server. Until it is run, those parts say
-   they are not switched on yet; everything else works.
+   pickup with a refund made by the server.
+
+7. Run `database/06-audit-fixes.sql`: the server refuses changes the app's
+   screens never make (a different price after accepting, a parcel or trip
+   in someone else's name, clearing the item-check flag without the admin,
+   a date that is not a date, two live requests for one parcel), and the
+   "does another carrier fit?" check also uses the vehicle rule.
+
+8. After any change to the database files, run `database/tests.sql`. It
+   tries what the rules must allow and refuse, prints a PASS line for each,
+   stops at the first FAIL, and undoes everything at the end.
 
 Not yet on the server: the Make.com calls still go from the browser.
 

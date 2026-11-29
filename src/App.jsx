@@ -80,10 +80,10 @@ export default function App() {
   // After a refused save the notice stays up (keepNotice), so it is not lost.
   // A save made while a refresh is on its way wins: that refresh is dropped.
   const saveCount = useRef(0)
-  const refresh = useCallback(async (keepNotice = false) => {
+  const refresh = useCallback(async (keepNotice = false, tables = undefined) => {
     const startedAt = saveCount.current
     try {
-      const fresh = await loadServerState()
+      const fresh = await loadServerState(tables)
       if (saveCount.current !== startedAt) return
       serverCopy.current = fresh
       setState(fresh)
@@ -132,7 +132,7 @@ export default function App() {
     if (!serverEnabled || !signedInId) return undefined
     let stop = () => {}
     let cancelled = false
-    watchChanges(() => refresh(true)).then((stopWatching) => {
+    watchChanges((tables) => refresh(true, tables)).then((stopWatching) => {
       if (cancelled) stopWatching()
       else stop = stopWatching
     })

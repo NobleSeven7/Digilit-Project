@@ -8,7 +8,7 @@ import { calculatePrice } from '../lib/pricing.js'
 import { sendToWebhook } from '../lib/webhook.js'
 import { checkParcel, MAX_DESCRIPTION, SOURCE, TIMEOUT_MS } from '../lib/aiCheck.js'
 import { goTo } from '../lib/navigation.js'
-import { formatPKR, dayAt, makeId } from '../lib/format.js'
+import { formatPKR, dayAt, makeId, pkTime } from '../lib/format.js'
 import PageHeader from '../components/PageHeader.jsx'
 import RoleNotice from '../components/RoleNotice.jsx'
 import CityMap from '../components/CityMap.jsx'
@@ -135,7 +135,7 @@ export default function Sender({ state, save, id, profile, setProfile }) {
       // price is a whole number of rupees. The pricing itself is unchanged.
       if (!Number.isInteger(v.weight * 2)) return 'Use steps of 0.5 kg, for example 1 or 1.5.'
     }
-    if (field === 'deadline' && new Date(v.deadline) <= new Date()) return 'Choose a deadline in the future.'
+    if (field === 'deadline' && pkTime(v.deadline) <= Date.now()) return 'Choose a deadline in the future.'
     return null
   }
 

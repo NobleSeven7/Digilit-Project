@@ -7,7 +7,7 @@ import { StarRow } from './Stars.jsx'
 
 const WORDS = ['', 'Poor', 'Not great', 'OK', 'Good', 'Excellent']
 
-export default function RatingForm({ otherName, given, received, canRate, notReady, onRate }) {
+export default function RatingForm({ otherName, given, received, canRate, onRate }) {
   const [stars, setStars] = useState(0)
   const [comment, setComment] = useState('')
 
@@ -22,8 +22,6 @@ export default function RatingForm({ otherName, given, received, canRate, notRea
           </p>
           {given.comment && <p className="mt-1 text-muted">“{given.comment}”</p>}
         </div>
-      ) : canRate && notReady ? (
-        <p>Ratings are not switched on yet. The team needs to run the database step for them.</p>
       ) : canRate ? (
         <form onSubmit={(e) => { e.preventDefault(); if (stars) onRate(stars, comment.trim().slice(0, MAX_RATING_COMMENT)) }}>
           <fieldset>
