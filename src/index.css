@@ -627,10 +627,11 @@ h1[tabindex="-1"]:focus { outline: none; }
 .intro-done .bus-change .map-parcel { animation: map-parcel 1200ms var(--ease-in-out) backwards; }
 
 /* 10. The headline's lines slide up out of a mask, one line after another. */
-.lbl-mask { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: .08em; margin-bottom: -.08em; }
+/* The padding leaves room for the tails of g, y and p (tight leading). */
+.lbl-mask { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: .25em; margin-bottom: -.25em; }
 .lbl-word { display: inline-block; }
 .lbl-play .lbl-word { animation: line-up 700ms var(--ease-out) calc(var(--line, 0) * 130ms) backwards; }
-@keyframes line-up { from { transform: translateY(105%); } }
+@keyframes line-up { from { transform: translateY(calc(105% + .25em)); } }
 
 /* 11. The small map beside the route list never plays the intro. */
 .map-preview :is(.route-draw, .stop-enter) { animation: none; }
