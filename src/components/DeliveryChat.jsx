@@ -18,7 +18,7 @@ export default function DeliveryChat({ messages, me, canWrite, closed, onSend, p
   }
 
   return (
-    <section className="card" data-testid="chat">
+    <section className="border-t border-line pt-6" data-testid="chat">
       <h2 className="flex items-center gap-2 text-xl font-bold">
         <ChatIcon size={22} /> Messages
       </h2>

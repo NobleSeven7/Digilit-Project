@@ -15,6 +15,7 @@ import RouteLine from '../components/RouteLine.jsx'
 import RuleCheck from '../components/RuleCheck.jsx'
 import StatusBadge from '../components/StatusBadge.jsx'
 import SuccessTick from '../components/SuccessTick.jsx'
+import RouteJoin from '../components/RouteJoin.jsx'
 import posthog, { posthogEnabled } from '../lib/posthog.js'
 
 
@@ -405,7 +406,10 @@ export default function Carrier({ state, save, profile, setProfile }) {
           Posting as <strong>{carrierName}</strong>
         </p>
 
-        <div className="grid gap-4 sm:grid-cols-2">
+        {/* From and To joined by a route line: down the side on phones,
+            across between them on wider screens */}
+        <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-4 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:items-end">
+          <RouteJoin vertical className="row-span-2 sm:hidden" />
           <div>
             <label className="label" htmlFor="origin">From</label>
             <select id="origin" className="field" value={origin} {...errorProps('route')}
@@ -413,6 +417,7 @@ export default function Carrier({ state, save, profile, setProfile }) {
               {CITIES.map((city) => <option key={city}>{city}</option>)}
             </select>
           </div>
+          <span className="hidden sm:block"><RouteJoin /></span>
           <div>
             <label className="label" htmlFor="destination">To</label>
             <select id="destination" className="field" value={destination} {...errorProps('route')}

@@ -122,6 +122,9 @@
      The condensed cut is for headings, the normal cut for everything else. */
   --font-display: "IBM Plex Sans Condensed", "Arial Narrow", sans-serif;
   --font-body: "IBM Plex Sans", "Segoe UI", sans-serif;
+  /* The same family's typewriter cut, only for pickup and delivery codes:
+     every digit is the same width, so a code reads out one by one. */
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
   /* Tailwind's font-sans would otherwise be the system font. */
   --font-sans: var(--font-body);
 }
@@ -508,7 +511,7 @@ h1[tabindex="-1"]:focus { outline: none; }
 }
 
 /* A route chosen in the hero's route finder: only the new road draws
-   itself, in --dur-long on the moving curve. The fare, the link and the
+   itself, in --dur-long on the moving curve. The link and the
    city names have already changed. The road is a new element on every
    change (a React key), so a quick second change starts fresh instead of
    waiting. Ordinary UI motion, so it is NOT in LONG_MOTION_ALLOWED and its

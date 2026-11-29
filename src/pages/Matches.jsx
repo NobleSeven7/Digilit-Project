@@ -1,7 +1,7 @@
 // Matches page: ranked carriers for one shipment, and for every carrier
 // the result of each of the four rules, so the decision is transparent.
 import { useEffect, useState } from 'react'
-import { STATUS, DELIVERY, FLAG_AFTER_HOURS, TIME_BUFFER_HOURS, COURIER_FEE } from '../data/constants.js'
+import { STATUS, DELIVERY, FLAG_AFTER_HOURS, TIME_BUFFER_HOURS, COURIER_FEE, BASE_FEE, FEE_PER_KG } from '../data/constants.js'
 import { findMatches, withSpaceLeft } from '../lib/matching.js'
 import { calculatePrice, calculateSaving } from '../lib/pricing.js'
 import { goTo } from '../lib/navigation.js'
@@ -16,7 +16,7 @@ import StatusBadge from '../components/StatusBadge.jsx'
 import { VehicleIcon, CheckIcon, ChevronDownIcon } from '../components/Icons.jsx'
 import posthog, { posthogEnabled } from '../lib/posthog.js'
 import { ratingOf } from '../lib/ratings.js'
-import Stars from '../components/Stars.jsx'
+import { StarRow } from '../components/Stars.jsx'
 
 // The score out of 100, with a small bar that fills to the same amount.
 function ScoreBadge({ total }) {
@@ -33,6 +33,37 @@ function ScoreBadge({ total }) {
         aria-label={`Score ${rounded} out of 100`}>
         <div className="h-2 rounded-full bg-brand-ink" style={{ width: `${Math.min(100, total)}%` }} />
       </div>
+    </div>
+  )
+}
+
+// Trust first: a rated carrier shows the average as a large number with
+// the stars and how many ratings it is from ("4.5 from 2 ratings"); a
+// carrier nobody has rated yet says so in small text.
+// Shown, not scored: the ranking stays the four published rules.
+function CarrierRating({ rating }) {
+  if (!rating.count) return <p className="mt-0.5 text-sm text-muted" data-testid="carrier-rating">No ratings yet</p>
+  return (
+    <p className="mt-1 flex flex-wrap items-center gap-x-2" data-testid="carrier-rating"
+      aria-label={`Rated ${rating.average} from ${rating.count} ${rating.count === 1 ? 'rating' : 'ratings'}`}>
+      <span className="font-display text-3xl font-bold leading-none tabular-nums">{rating.average}</span>
+      <StarRow stars={rating.average} />
+      <span className="text-sm text-muted"> from {rating.count} {rating.count === 1 ? 'rating' : 'ratings'}</span>
+    </p>
+  )
+}
+
+// What the sender pays, line by line, right under the button that books
+// it (the same sum as calculatePrice: base fee plus a fee per kg).
+function PriceLines({ weightKg }) {
+  return (
+    <div className="mt-4 max-w-sm text-sm" data-testid="price-lines">
+    <dl className="tabular-nums">
+      <div className="flex justify-between gap-4 py-1"><dt className="text-muted">Base fee</dt><dd>{formatPKR(BASE_FEE)}</dd></div>
+      <div className="flex justify-between gap-4 py-1"><dt className="text-muted">{weightKg} kg × {formatPKR(FEE_PER_KG)}</dt><dd>{formatPKR(weightKg * FEE_PER_KG)}</dd></div>
+      <div className="flex justify-between gap-4 border-t border-line pt-2 font-bold"><dt>You pay</dt><dd>{formatPKR(calculatePrice(weightKg))}</dd></div>
+    </dl>
+      <p className="mt-1 text-muted">Held safely by RaastaShare until the delivery code is entered. Payments are simulated in this student prototype.</p>
     </div>
   )
 }
@@ -108,8 +139,7 @@ function CarrierCard({ result, rank, wave, shipment, declined, canRequest, onReq
               </p>
             )}
             <h3 className="text-xl font-bold">{journey.carrierName}</h3>
-            {/* Shown, not scored: the ranking stays the four published rules */}
-            {rating && <p className="mt-0.5"><Stars rating={rating} testId="carrier-rating" /></p>}
+            {rating && <CarrierRating rating={rating} />}
             <p className="text-sm text-muted">
               {vehicleLabel(journey.vehicleType)}, {journey.spareKg} kg spare{journey.postedSpareKg !== undefined ? ' left' : ''}, departs {formatDateTime(journey.departure)}
             </p>
@@ -174,6 +204,9 @@ function CarrierCard({ result, rank, wave, shipment, declined, canRequest, onReq
           Request {buttonName(journey.carrierName, 'this carrier')}
         </button>
       )}
+      {/* The price is the same for every carrier, so it is set out once,
+          under the best match. */}
+      {eligible && !declined && canRequest && rank === 1 && <PriceLines weightKg={shipment.weightKg} />}
     </li>
   )
 }

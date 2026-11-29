@@ -78,6 +78,11 @@ style and the old instruction not to change the design style.
   system font.
   Why: strong, plain, industrial type, like printing on a shipping label.
   <!-- 2026-11-23: "avoid generic fonts like Inter… strong, plain typography" -->
+- **Pickup and delivery codes use IBM Plex Mono (`font-mono`), and nothing
+  else does.** It is the typewriter cut of the same family: every digit is
+  the same width, so a code is easy to read out one by one.
+  Why: borrowed from IBM's Carbon system, which uses Plex the way we do.
+  <!-- 2026-11-29: awesome-design ideas, "Do them" (A1) -->
 - **Small labels are "stamped": the condensed face at 600 (`stamp` in
   `src/index.css`).** Form labels, status badges, rule chips, tab names and
   "Best match" use it. Body text stays in the plain face, and bold is kept for
@@ -178,12 +183,13 @@ exception.
 
 - **The hero's first job is finding a carrier.** In this order: a short
   headline, one sentence that explains the service, a route finder with
-  visible "From" and "To" labels, the fare for the chosen route, and one
-  primary button, "Find a carrier", which opens the Send page with those
+  visible "From" and "To" labels (no weight box and no fare: prices are
+  in "What it costs" further down), and one primary button, "Find a carrier", which opens the Send page with those
   two cities chosen. Carriers get a secondary "Post a
   journey" link, never a second primary button.
   Why: most visitors arrive with a parcel; one clear action beats two equal
   choices.
+  <!-- 2026-11-29: "Leave out the weight category entirely, even the statement", then "delete the ISB-LHE 5kg PKR 500 entirely" -->
 - **At 1365 × 688 and default zoom, the whole "Find a carrier" button is on
   the first screen.** Make the headline or the sentence shorter before
   making the map smaller.
@@ -197,8 +203,8 @@ exception.
 
 ### Map
 
-- **The map, the fare and the "Find a carrier" link always show the same two
-  cities.** Changing From or To updates all three.
+- **The map and the "Find a carrier" link always show the same two
+  cities.** Changing From or To updates both.
   Why: a map showing one route next to a search for another is confusing.
 - **The chosen route stands out through a heavier line, labelled end cities
   and stronger contrast, using the ink and paper tokens.** The rest of the
@@ -223,7 +229,7 @@ exception.
   `--ease-in-out` (something moving) or `--ease-out` (something appearing).
   Why: the intro is a one-time welcome; a route change answers the person
   and must feel instant.
-- **On a route change, the selection, fare and link update at once; only the
+- **On a route change, the selection and link update at once; only the
   drawing animates.** A new change stops any animation still running and
   starts from the current picture, so fast changes never queue up. A change
   made during the intro ends the intro and shows the new route.

@@ -8,6 +8,8 @@ import '@fontsource/ibm-plex-sans/400.css'
 import '@fontsource/ibm-plex-sans/700.css'
 import '@fontsource/ibm-plex-sans-condensed/600.css'
 import '@fontsource/ibm-plex-sans-condensed/700.css'
+// Pickup and delivery codes only (DESIGN.md > Typography).
+import '@fontsource/ibm-plex-mono/600.css'
 
 import './index.css'
 import './lib/posthog.js'
