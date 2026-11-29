@@ -1,14 +1,15 @@
 // Home page: choose whether you are sending a parcel or carrying one.
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
-import { BASE_FEE, FEE_PER_KG, COURIER_FEE, CITIES, CITY_CODES, tripHours } from '../data/constants.js'
+import { BASE_FEE, FEE_PER_KG, COURIER_FEE, CITIES, CITY_CODES, PROHIBITED, MAX_CODE_TRIES, tripHours } from '../data/constants.js'
 import { calculatePrice, savingPercent } from '../lib/pricing.js'
 import { formatPKR } from '../lib/format.js'
-import { ArrowRightIcon, CheckIcon } from '../components/Icons.jsx'
+import { ArrowRightIcon, CheckIcon, ChevronDownIcon } from '../components/Icons.jsx'
 import RouteCodes from '../components/RouteCodes.jsx'
 import { findMatches } from '../lib/matching.js'
 import ParcelPass from '../components/ParcelPass.jsx'
 import { createSampleData } from '../data/sampleData.js'
 import HeroMap from '../components/HeroMap.jsx'
+import RouteJoin from '../components/RouteJoin.jsx'
 import { firstWithRole } from '../lib/profile.js'
 // Dev-only (break-ui): worst-case data and its switch. Left out of the
 // production build, where import.meta.env.DEV is false.
@@ -137,16 +138,25 @@ function Phone({ label, children }) {
 }
 
 // The hero's route finder (a "where to?" box, as on booking sites): choose
-// two cities and go straight to the Send page with that route filled in
-// (#/sender/ISB-KHI, the same address the route list uses). The chosen
-// cities live in Home, so the map, the fare and the link always agree.
-// The fare comes from the app's own pricing (calculatePrice); it depends on
-// the weight, not the route. The courier price is our estimate.
+// two cities and a weight, and go straight to the Send page with them filled
+// in (#/sender/ISB-KHI, the same address the route list uses, plus the
+// weight when it is not the usual 5 kg: #/sender/ISB-KHI-7.5). The chosen
+// cities and weight live in Home, so the map, the fare and the link always
+// agree. The fare is the app's own price (calculatePrice): it depends on the
+// weight, not the route, so typing a weight works like a calculator. The
+// courier price is our estimate.
+// From and To are joined by a short route line (an open stop, a road and a
+// filled stop), so they read as one trip.
 // It sits on a flat surface, not the grainy page (DESIGN.md > Home page).
-function RouteFinder({ from, to, onChange, onGo }) {
+const weightOk = (kg) => kg >= 0.5 && kg <= 200 && Number.isInteger(kg * 2)
+
+function RouteFinder({ from, to, kgText, onChange, onWeight, onGo }) {
   const same = from === to
+  const kg = Number(kgText)
+  const okWeight = weightOk(kg)
   const time = roadTime(tripHours(from, to))
   const id = useId()
+  const link = `#/sender/${CITY_CODES[from]}-${CITY_CODES[to]}${kg === DEMO_KG ? '' : `-${kg}`}`
   return (
     <div className="hero-enter mt-5 max-w-md rounded-surface border border-line bg-surface p-4 [--d:110ms]" data-testid="route-picker">
       <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-end gap-2">
@@ -157,7 +167,7 @@ function RouteFinder({ from, to, onChange, onGo }) {
             {CITIES.map((city) => <option key={city}>{city}</option>)}
           </select>
         </div>
-        <span aria-hidden="true" className="pb-3 text-brand-ink"><ArrowRightIcon size={20} /></span>
+        <RouteJoin />
         <div className="min-w-0">
           <label className="label" htmlFor={`${id}-to`}>To</label>
           <select id={`${id}-to`} className="field" value={to} data-testid="picker-to"
@@ -166,17 +176,26 @@ function RouteFinder({ from, to, onChange, onGo }) {
           </select>
         </div>
       </div>
-      <p className="mt-3 text-sm text-muted" data-testid="hero-fact" aria-live="polite">
-        {same ? 'Choose two different cities.' : (
-          <>
-            <span className="font-bold text-ink" data-testid="hero-fare">{DEMO_KG} kg: {formatPKR(calculatePrice(DEMO_KG))}</span>
-            {time && `, ${time} by road`}. By courier, about {keepTogether(formatPKR(COURIER_FEE))} (our estimate).
-          </>
-        )}
-      </p>
-      {same
+      {/* The weight with the fare beside it, so the fare reads as its answer */}
+      <div className="mt-3 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3">
+        <div>
+          <label className="label" htmlFor={`${id}-kg`}>Weight (kg)</label>
+          <input id={`${id}-kg`} className="field w-24" type="number" inputMode="decimal" min="0.5" max="200" step="0.5"
+            value={kgText} data-testid="picker-kg" aria-describedby={`${id}-fact`}
+            onChange={(event) => onWeight(event.target.value)} />
+        </div>
+        <p id={`${id}-fact`} className="self-end text-sm text-muted" data-testid="hero-fact" aria-live="polite">
+          {same ? 'Choose two different cities.' : !okWeight ? 'Enter a weight from 0.5 to 200 kg, in steps of 0.5.' : (
+            <>
+              <span className="font-bold text-ink" data-testid="hero-fare">{kg} kg: {formatPKR(calculatePrice(kg))}</span>
+              {time && `, ${time} by road`}. By courier, about {keepTogether(formatPKR(COURIER_FEE))} (our estimate).
+            </>
+          )}
+        </p>
+      </div>
+      {same || !okWeight
         ? <button type="button" className="btn btn-primary mt-3 w-full" disabled>Find a carrier</button>
-        : <a href={`#/sender/${CITY_CODES[from]}-${CITY_CODES[to]}`} onClick={onGo} data-testid="picker-go"
+        : <a href={link} onClick={onGo} data-testid="picker-go"
             className="btn btn-primary mt-3 w-full gap-2 no-underline">
             Find a carrier <ArrowRightIcon size={20} />
           </a>}
@@ -349,6 +368,46 @@ function Walkthrough() {
   )
 }
 
+// Common questions, as plain rows with a thin line between them and no box
+// around each one. Every answer says what the app really does (the checks
+// in matching.js, the codes and held payment in Delivery.jsx, the chat).
+const QUESTIONS = [
+  { q: 'What can I send?', a: (
+    <>
+      <p>Documents, small parcels, fragile items, perishables and bulky items, as long as they suit the carrier's vehicle and fit the space they have spare. Never:</p>
+      <ul className="mt-2 list-disc space-y-1 pl-5">{PROHIBITED.map((line) => <li key={line}>{line}</li>)}</ul>
+    </>
+  ) },
+  { q: 'How is the carrier chosen?', a: (
+    <p>Every carrier on your route is checked for route, timing, space and vehicle. Those who pass all four are ranked by a score out of 100. Star ratings are shown beside each name, but they do not change the score.</p>
+  ) },
+  { q: 'Who holds the money?', a: (
+    <p>Once you and the carrier both accept, RaastaShare holds the fee. The carrier is paid only when they enter the delivery code at the other end. Payments are simulated in this student prototype.</p>
+  ) },
+  { q: 'What if something goes wrong?', a: (
+    <p>Before pickup, either of you can cancel and the fee goes back to the sender. If either of you reports a problem, or {MAX_CODE_TRIES} wrong codes are entered, the fee is frozen until an admin decides who gets it.</p>
+  ) },
+  { q: 'Do I have to share my phone number?', a: (
+    <p>No. You and the carrier agree where and when to meet in the delivery's messages, which only the two of you and the admin can read.</p>
+  ) },
+]
+
+function Questions() {
+  return (
+    <div className="mt-6 max-w-3xl border-t border-line" data-testid="questions">
+      {QUESTIONS.map(({ q, a }) => (
+        <details key={q} className="rule-details group border-b border-line">
+          <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 py-3 text-lg font-bold text-ink [&::-webkit-details-marker]:hidden">
+            {q}
+            <ChevronDownIcon size={20} className="shrink-0 transition-transform duration-(--dur-base) ease-[var(--ease-out)] group-open:rotate-180 motion-reduce:transition-none" />
+          </summary>
+          <div className="max-w-[65ch] pb-4 text-muted">{a}</div>
+        </details>
+      ))}
+    </div>
+  )
+}
+
 // A photo that fades in once it has loaded (.photo-fade), instead of popping
 // in. A photo that fails to load also counts as done, so nothing waits on it.
 function FadeInPhoto({ className = '', ...props }) {
@@ -393,6 +452,10 @@ export default function Home({ profile, setProfile }) {
   // A change replaces both at once, so the last change always wins.
   const [route, setRoute] = useState({ from: HUB, to: 'Lahore', changed: false })
   const chooseRoute = (from, to) => setRoute({ from, to, changed: true })
+  // The weight as typed (a text box can be empty while typing); the map and
+  // fare use it once it is a weight the Send page accepts.
+  const [kgText, setKgText] = useState(String(DEMO_KG))
+  const kg = weightOk(Number(kgText)) ? Number(kgText) : DEMO_KG
   useEffect(() => {
     try { sessionStorage.setItem(INTRO_KEY, '1') } catch { /* storage blocked */ }
   }, [])
@@ -424,7 +487,7 @@ export default function Home({ profile, setProfile }) {
           <p className="hero-enter mt-4 max-w-md text-lg text-muted [--d:60ms] sm:leading-normal">
             RaastaShare matches your parcel with a traveller on the same intercity route who has space to spare.
           </p>
-          <RouteFinder from={route.from} to={route.to} onChange={chooseRoute} onGo={become('sender')} />
+          <RouteFinder from={route.from} to={route.to} kgText={kgText} onChange={chooseRoute} onWeight={setKgText} onGo={become('sender')} />
           {/* Carriers: a quieter link, not a second main button */}
           <p className="hero-enter mt-4 max-w-md text-muted [--d:150ms]">
             Travelling anyway?{' '}
@@ -435,7 +498,7 @@ export default function Home({ profile, setProfile }) {
           </p>
         </div>
 
-        <HeroMap from={route.from} to={route.to} kg={DEMO_KG} changed={route.changed} />
+        <HeroMap from={route.from} to={route.to} kg={kg} changed={route.changed} />
       </section>
       <TrustStrip items={trust} />
       </div>
@@ -500,6 +563,12 @@ export default function Home({ profile, setProfile }) {
           <PriceRow name="RaastaShare" highlight price={calculatePrice(DEMO_KG)}
             note={`${keepTogether(formatPKR(BASE_FEE))} base + ${keepTogether(formatPKR(FEE_PER_KG))} × ${DEMO_KG}\u00a0kg`} />
         </ul>
+      </section>
+
+      {/* Questions people ask before trusting a stranger with a parcel */}
+      <section>
+        <h2 className="text-4xl font-bold sm:text-6xl">Questions</h2>
+        <Questions />
       </section>
 
       {/* Closing: the same two choices again, as a two-colour split: label

@@ -11,6 +11,7 @@ import { goTo } from '../lib/navigation.js'
 import { formatPKR, dayAt, makeId, pkTime } from '../lib/format.js'
 import PageHeader from '../components/PageHeader.jsx'
 import RoleNotice from '../components/RoleNotice.jsx'
+import RouteJoin from '../components/RouteJoin.jsx'
 import CityMap from '../components/CityMap.jsx'
 import { CheckIcon } from '../components/Icons.jsx'
 import posthog, { posthogEnabled } from '../lib/posthog.js'
@@ -47,11 +48,13 @@ function FieldError({ error, field }) {
 // as city codes: #/sender/ISB-KHI. Unknown codes, or the same city twice, are
 // ignored and the form starts on its usual Islamabad to Lahore.
 function routeFromAddress(id) {
-  const [fromCode, toCode] = String(id || '').toUpperCase().split('-')
+  const [fromCode, toCode, kg] = String(id || '').toUpperCase().split('-')
   const cityFor = (code) => CITIES.find((city) => CITY_CODES[city] === code)
   const from = cityFor(fromCode)
   const to = cityFor(toCode)
-  return from && to && from !== to ? { from, to } : null
+  // An optional weight from the Home route finder (#/sender/ISB-KHI-7.5).
+  const weight = Number(kg) >= 0.5 && Number(kg) <= 200 ? kg : null
+  return from && to && from !== to ? { from, to, weight } : null
 }
 
 export default function Sender({ state, save, id, profile, setProfile }) {
@@ -60,7 +63,7 @@ export default function Sender({ state, save, id, profile, setProfile }) {
   const chosenRoute = routeFromAddress(id)
   const [origin, setOrigin] = useState(chosenRoute?.from ?? 'Islamabad')
   const [destination, setDestination] = useState(chosenRoute?.to ?? 'Lahore')
-  const [weightKg, setWeightKg] = useState('5')
+  const [weightKg, setWeightKg] = useState(chosenRoute?.weight ?? '5')
   const [itemType, setItemType] = useState('Small parcel')
   const [deadline, setDeadline] = useState(dayAt(1, 18)) // default: tomorrow 6 pm
   const [ticked, setTicked] = useState(PROHIBITED.map(() => false))
@@ -259,20 +262,26 @@ export default function Sender({ state, save, id, profile, setProfile }) {
                 fields read as one run without a picture in the middle. */}
             <div className="grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-[repeat(2,minmax(0,1fr))]">
               <div className="space-y-4">
-                <div>
-                  <label className="label" htmlFor="origin">From</label>
-                  <select id="origin" className="field" value={origin} {...errorProps('route')}
-                    onChange={(e) => { setOrigin(e.target.value); checkField('route', { origin: e.target.value }) }}>
-                    {CITIES.map((city) => <option key={city}>{city}</option>)}
-                  </select>
-                </div>
-                <div>
-                  <label className="label" htmlFor="destination">To</label>
-                  <select id="destination" className="field" value={destination} {...errorProps('route')}
-                    onChange={(e) => { setDestination(e.target.value); checkField('route', { destination: e.target.value }) }}>
-                    {CITIES.map((city) => <option key={city}>{city}</option>)}
-                  </select>
-                  <FieldError error={error} field="route" />
+                {/* From and To joined by a route line, so they read as one trip */}
+                <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3">
+                  <RouteJoin vertical />
+                  <div className="space-y-4">
+                    <div>
+                      <label className="label" htmlFor="origin">From</label>
+                      <select id="origin" className="field" value={origin} {...errorProps('route')}
+                        onChange={(e) => { setOrigin(e.target.value); checkField('route', { origin: e.target.value }) }}>
+                        {CITIES.map((city) => <option key={city}>{city}</option>)}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="label" htmlFor="destination">To</label>
+                      <select id="destination" className="field" value={destination} {...errorProps('route')}
+                        onChange={(e) => { setDestination(e.target.value); checkField('route', { destination: e.target.value }) }}>
+                        {CITIES.map((city) => <option key={city}>{city}</option>)}
+                      </select>
+                      <FieldError error={error} field="route" />
+                    </div>
+                  </div>
                 </div>
                 <div>
                   <label className="label" htmlFor="weightKg">Weight (kg)</label>

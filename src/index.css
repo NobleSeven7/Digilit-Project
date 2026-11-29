@@ -122,6 +122,9 @@
      The condensed cut is for headings, the normal cut for everything else. */
   --font-display: "IBM Plex Sans Condensed", "Arial Narrow", sans-serif;
   --font-body: "IBM Plex Sans", "Segoe UI", sans-serif;
+  /* The same family's typewriter cut, only for pickup and delivery codes:
+     every digit is the same width, so a code reads out one by one. */
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
   /* Tailwind's font-sans would otherwise be the system font. */
   --font-sans: var(--font-body);
 }

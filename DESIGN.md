@@ -78,6 +78,11 @@ style and the old instruction not to change the design style.
   system font.
   Why: strong, plain, industrial type, like printing on a shipping label.
   <!-- 2026-11-23: "avoid generic fonts like Inter… strong, plain typography" -->
+- **Pickup and delivery codes use IBM Plex Mono (`font-mono`), and nothing
+  else does.** It is the typewriter cut of the same family: every digit is
+  the same width, so a code is easy to read out one by one.
+  Why: borrowed from IBM's Carbon system, which uses Plex the way we do.
+  <!-- 2026-11-29: awesome-design ideas, "Do them" (A1) -->
 - **Small labels are "stamped": the condensed face at 600 (`stamp` in
   `src/index.css`).** Form labels, status badges, rule chips, tab names and
   "Best match" use it. Body text stays in the plain face, and bold is kept for
@@ -178,7 +183,8 @@ exception.
 
 - **The hero's first job is finding a carrier.** In this order: a short
   headline, one sentence that explains the service, a route finder with
-  visible "From" and "To" labels, the fare for the chosen route, and one
+  visible "From" and "To" labels and a weight (5 kg to start), the fare for
+  the chosen route and weight, and one
   primary button, "Find a carrier", which opens the Send page with those
   two cities chosen. Carriers get a secondary "Post a
   journey" link, never a second primary button.

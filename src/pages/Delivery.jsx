@@ -58,6 +58,74 @@ const STILL_MOVING = [
   DELIVERY.AWAITING_ACCEPT, DELIVERY.AWAITING_PICKUP, DELIVERY.IN_TRANSIT, DELIVERY.DISPUTED,
 ]
 
+// "So far": what has happened on this delivery, as dots on a thin line,
+// newest at the top, with the time wherever the app records one (when the
+// request was sent, and when it was delivered). While the delivery is still
+// moving, the next step sits at the top as a dashed dot, the same "waiting"
+// look as a button that is not ready. Built only from the delivery itself,
+// so it is the same for both people and follows live updates.
+function happened({ delivery: d, shipment, journey, amount }) {
+  const sender = isolate(shipment.senderName)
+  const carrier = isolate(journey.carrierName)
+  const list = [{ text: `Request sent to ${carrier}`, at: d.createdAt }]
+  const booked = ![DELIVERY.AWAITING_ACCEPT, DELIVERY.DECLINED].includes(d.status)
+  if (d.senderAccepted && !booked) list.push({ text: `${sender} accepted` })
+  if (d.carrierAccepted && !booked) list.push({ text: `${carrier} accepted` })
+  if (booked) list.push({ text: `Both accepted. ${amount} held by RaastaShare` })
+  const pickupProblem = /pickup code/.test(d.disputeReason ?? '')
+  if ([DELIVERY.IN_TRANSIT, DELIVERY.DELIVERED].includes(d.status) || (d.status === DELIVERY.DISPUTED && !pickupProblem)) {
+    list.push({ text: `Picked up by ${carrier}` })
+  }
+  if (d.status === DELIVERY.DELIVERED) list.push({ text: `Delivered. ${amount} paid to ${carrier}`, at: d.deliveredAt })
+  if (d.status === DELIVERY.DISPUTED) list.push({ text: `${d.disputeReason}. ${amount} frozen for an admin`, problem: true })
+  if (d.status === DELIVERY.REFUNDED) list.push({ text: `An admin refunded ${amount} to ${sender}` })
+  if (d.status === DELIVERY.CANCELLED) {
+    list.push({ text: `Cancelled by ${d.cancelledBy === 'carrier' ? carrier : sender}. ${amount} refunded to ${sender}` })
+  }
+  if (d.status === DELIVERY.DECLINED) {
+    list.push({ text: d.expired ? `Expired: ${carrier}'s departure time passed` : `${carrier} declined` })
+  }
+  return list.reverse() // newest first
+}
+
+// One dot on the line, with the line running down to the next dot.
+function Dot({ last, className }) {
+  return (
+    <>
+      {!last && <span aria-hidden="true" className="absolute bottom-0 left-[0.4375rem] top-4 w-0.5 bg-line" />}
+      <span aria-hidden="true" className={`relative mt-1 size-3.5 rounded-full ${className}`} />
+    </>
+  )
+}
+
+function SoFar({ events, next, live }) {
+  return (
+    <div className="mt-5 border-t border-line pt-4" data-testid="so-far">
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="text-xl font-bold">So far</h2>
+        {live && <span className="rounded-control bg-brand px-2 py-0.5 stamp text-sm text-white">Live</span>}
+      </div>
+      <ol className="mt-3">
+        {next && (
+          <li className="relative grid grid-cols-[1rem_minmax(0,1fr)] gap-3 pb-4">
+            <Dot className="border-2 border-dashed border-muted bg-paper" />
+            <p data-testid="next-step" className="font-bold">{next}</p>
+          </li>
+        )}
+        {events.map((event, index) => (
+          <li key={event.text} className="relative grid grid-cols-[1rem_minmax(0,1fr)] gap-3 pb-4 last:pb-0">
+            <Dot last={index === events.length - 1} className={event.problem ? 'bg-fail' : 'bg-brand-ink'} />
+            <p className={`flex flex-wrap justify-between gap-x-3 ${event.problem ? 'text-fail' : ''}`}>
+              <span className="min-w-0">{event.text}</span>
+              {event.at && <time className="text-sm text-muted tabular-nums" dateTime={event.at}>{formatShort(event.at)}</time>}
+            </p>
+          </li>
+        ))}
+      </ol>
+    </div>
+  )
+}
+
 // "Accepted" where the Accept button was. When it has just been pressed, the
 // badge settles in from the right (the button's side) instead of replacing
 // the button in one frame (.settle-in in src/index.css).
@@ -87,7 +155,7 @@ function CodeForm({ id, label, buttonText, onSubmit }) {
     <form className="mt-4" onSubmit={handleSubmit}>
       <label className="label" htmlFor={id}>{label}</label>
       <div className="flex flex-wrap gap-3">
-        <input id={id} ref={input} className="field w-36 text-center text-2xl tracking-[0.3em]"
+        <input id={id} ref={input} className="field w-36 text-center font-mono text-2xl font-semibold tracking-[0.3em]"
           inputMode="numeric" enterKeyHint="go" maxLength={4} autoComplete="one-time-code" value={code}
           onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} />
         <button type="submit" className="btn btn-primary" data-testid={`${id}-submit`}>
@@ -590,8 +658,10 @@ export default function Delivery({ state, save, id, profile, setProfile, reload 
 
       <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
         <div className="space-y-6">
-          {/* Progress along the route */}
-          <section className="card">
+          {/* Progress along the route, then what has happened so far. A
+              plain section, not a card: the step card below is the one box
+              that asks for something (DESIGN.md > Surfaces and layout). */}
+          <section data-testid="trip">
             {/* Keyed by delivery, so switching deliveries redraws the tracker
                 instead of sliding from one delivery's progress to another's */}
             <RouteLine key={delivery.id} origin={shipment.origin} destination={shipment.destination}
@@ -602,14 +672,10 @@ export default function Delivery({ state, save, id, profile, setProfile, reload 
               {shipment.weightKg} kg {shipment.itemType.toLowerCase()} from {isolate(shipment.senderName)},
               carried by {isolate(journey.carrierName)} {travelBy(journey.vehicleType)}, departing {formatDateTime(journey.departure)}.
             </p>
+            {/* Whose turn it is sits at the top of the list */}
+            <SoFar events={happened({ delivery, shipment, journey, amount })} next={next}
+              live={STILL_MOVING.includes(delivery.status)} />
           </section>
-
-          {/* Whose turn it is */}
-          {next && (
-            <p data-testid="next-step" className="rounded-control border-l-4 border-hold bg-surface px-4 py-3 font-bold">
-              {next}
-            </p>
-          )}
 
           {/* Result of the last action */}
           {message && (

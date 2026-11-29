@@ -56,7 +56,7 @@ export default function PhotoProof({ delivery, isCarrier, canAddPickup, canAddDr
     setBusy(null)
   }
   return (
-    <section className="card" data-testid="photo-proof">
+    <section className="border-t border-line pt-6" data-testid="photo-proof">
       <h2 className="flex items-center gap-2 text-xl font-bold">
         <CameraIcon size={22} /> Photo proof
       </h2>

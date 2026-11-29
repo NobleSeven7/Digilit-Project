@@ -50,8 +50,8 @@ export default function ParcelPass({ kind, code, shipment, journey, codeTestId, 
         <div>
           <p className="text-sm leading-tight tracking-[0.01em] text-muted">{kind} code</p>
           {/* Digits are spaced so the code can be read out one by one, and
-              all the same width, so codes line up and do not shift. */}
-          <p className="mt-1 font-display text-[min(3rem,22cqi)] font-bold leading-none tracking-[0.12em] tabular-nums" data-testid={codeTestId}>
+              all the same width (IBM Plex Mono), so codes line up and do not shift. */}
+          <p className="mt-1 font-mono text-[min(3rem,22cqi)] font-semibold leading-none tracking-[0.12em]" data-testid={codeTestId}>
             {code}
           </p>
         </div>
