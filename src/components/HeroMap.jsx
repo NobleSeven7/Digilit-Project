@@ -5,7 +5,11 @@
 // when the page first opens.
 //
 // It is a diagram, not a real map: the cities are in roughly the right
-// places, and the lines are straightened like a metro map.
+// places, and the lines are straightened like a metro map. It is printed
+// like a road atlas on a shipping label: the lines are drawn as small roads
+// with signs for the main highways, a thin frame with corner marks goes
+// round it (with a north arrow and "Diagram, not to scale"), and the two
+// chosen cities get a black code tag (ISB, LHE) in the codes' typewriter font.
 import { codeOf } from './RouteCodes.jsx'
 
 // The points on the map. Eight cities, plus one junction south of Lahore
@@ -67,13 +71,43 @@ export function roadBetween(from, to) {
   }
 }
 
+// Signs for the main highways, placed on their stretch of line: M-1
+// Peshawar-Islamabad, M-2 Islamabad-Lahore, N-5 Lahore-Multan, M-4
+// Faisalabad-Multan and N-25 Quetta-Karachi.
+const SIGNS = [
+  { name: 'M-1', x: 140, y: 80 }, { name: 'M-2', x: 372, y: 160 }, { name: 'N-5', x: 440, y: 214 },
+  { name: 'M-4', x: 315, y: 315 }, { name: 'N-25', x: 96, y: 406 },
+]
+
+// The frame: a thin ink line with crop marks at the corners, inside the
+// picture's edges so nothing is cut off on a phone.
+const FRAME = { left: 22, top: 20, right: 554, bottom: 494 }
+const CORNERS = [[FRAME.left, FRAME.top], [FRAME.right, FRAME.top], [FRAME.left, FRAME.bottom], [FRAME.right, FRAME.bottom]]
+
+// A chosen city's code tag sits beside its name. SVG text cannot be
+// measured before it is drawn, so the name's width is estimated from its
+// length (28px condensed bold: about 13.6px a letter). A tag that would
+// run past the frame moves under the name instead (Lahore).
+const TAG_W = 46
+function tagSpot({ name, label, tag }) {
+  if (tag) return tag
+  const w = name.length * 14.6
+  let x = label.anchor === 'start' ? label.x + w + 8 : label.anchor === 'end' ? label.x - w - 8 - TAG_W : label.x + w / 2 + 8
+  let y = label.y - 21
+  if (x + TAG_W > FRAME.right - 14) { x = label.anchor === 'start' ? label.x : x; y = label.y + 10 }
+  return { x, y }
+}
+
 // Where each city's name goes.
 const CITIES = [
-  { name: 'Peshawar', label: { x: 44, y: 56, anchor: 'start' } },
-  { name: 'Islamabad', label: { x: 220, y: 52, anchor: 'middle' } },
-  { name: 'Rawalpindi', label: { x: 200, y: 157, anchor: 'end' } },
+  // Peshawar's tag sits under its dot: beside the name it would hit Islamabad.
+  { name: 'Peshawar', label: { x: 44, y: 56, anchor: 'start' }, tag: { x: 37, y: 98 } },
+  { name: 'Islamabad', label: { x: 232, y: 52, anchor: 'start' } },
+  // Rawalpindi's tag sits under its name: to the left it would leave the frame.
+  { name: 'Rawalpindi', label: { x: 200, y: 157, anchor: 'end' }, tag: { x: 154, y: 168 } },
   { name: 'Lahore', label: { x: 458, y: 166, anchor: 'start' } },
-  { name: 'Faisalabad', label: { x: 274, y: 297, anchor: 'end' } },
+  // Faisalabad's tag sits right of its dot: left of the name it would hit Quetta.
+  { name: 'Faisalabad', label: { x: 274, y: 297, anchor: 'end' }, tag: { x: 300, y: 258 } },
   { name: 'Multan', label: { x: 360, y: 346, anchor: 'start' } },
   { name: 'Quetta', label: { x: 54, y: 316, anchor: 'start' } },
   { name: 'Karachi', label: { x: 130, y: 476, anchor: 'middle' } },
@@ -86,17 +120,41 @@ export default function HeroMap({ from, to, changed }) {
   const road = roadBetween(from, to)
   const ends = road ? [from, to] : []
   return (
-    <svg viewBox="28 26 520 462" className="block w-full xl:w-[calc(100%+4rem)] xl:max-w-none" role="img" data-testid="hero-map"
+    <svg viewBox="12 10 552 494" className="block w-full xl:w-[calc(100%+4rem)] xl:max-w-none" role="img" data-testid="hero-map"
       data-route={road ? `${codeOf(from)}-${codeOf(to)}` : ''}
       aria-label={road
         ? `Route map of eight cities, with ${from} to ${to} highlighted.`
         : 'Route map of eight cities.'}>
-      {/* The whole network, quiet: thin, light lines */}
-      {LINKS.map((link, index) => (
-        <path key={`${link.a}-${link.b}`} d={toPath(linkPoints(link, link.a))} pathLength="1" className="route-draw"
-          style={{ '--i': index % 5 }} fill="none" stroke="var(--color-route-3)" strokeWidth="7"
-          strokeLinecap="round" strokeLinejoin="round" />
-      ))}
+      {/* The frame, north arrow and scale note, like print on a label */}
+      <g className="stop-enter" style={{ '--i': 0 }} aria-hidden="true">
+        <rect x={FRAME.left} y={FRAME.top} width={FRAME.right - FRAME.left} height={FRAME.bottom - FRAME.top}
+          fill="none" stroke="var(--color-ink)" strokeWidth="2" />
+        {CORNERS.map(([x, y]) => (
+          <g key={`${x}-${y}`} stroke="var(--color-ink)" strokeWidth="2">
+            <line x1={x - 8} y1={y} x2={x + 8} y2={y} /><line x1={x} y1={y - 8} x2={x} y2={y + 8} />
+          </g>
+        ))}
+        <g transform={`translate(${FRAME.right - 28} 64)`}>
+          <path d="M0 -22 L9 8 L0 2 L-9 8 Z" fill="var(--color-ink)" />
+          <text y="26" textAnchor="middle" fontFamily="var(--font-display)" fontWeight="700" fontSize="16" fill="var(--color-ink)">N</text>
+        </g>
+        <text x={FRAME.right - 10} y={FRAME.bottom - 10} textAnchor="end" fontFamily="var(--font-body)" fontSize="13"
+          fill="var(--color-muted)">Diagram, not to scale</text>
+      </g>
+
+      {/* The whole network, quiet: each line a small road (a darker edge
+          with a pale middle) */}
+      {LINKS.map((link, index) => {
+        const d = toPath(linkPoints(link, link.a))
+        return (
+          <g key={`${link.a}-${link.b}`}>
+            <path d={d} pathLength="1" className="route-draw" style={{ '--i': index % 5 }} fill="none"
+              stroke="var(--color-route-2)" strokeWidth="10" strokeLinecap="round" strokeLinejoin="round" />
+            <path d={d} pathLength="1" className="route-draw" style={{ '--i': index % 5 }} fill="none"
+              stroke="var(--color-surface)" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
+          </g>
+        )
+      })}
 
       {/* The chosen route as a road with a dashed centre line. "key" makes a
           new route a new drawing, so a quick second change replaces the
@@ -110,8 +168,17 @@ export default function HeroMap({ from, to, changed }) {
         </g>
       )}
 
-      {/* Stops and city names: the two ends large and dark, the rest small
-          and muted */}
+      {/* Highway signs */}
+      {SIGNS.map(({ name, x, y }, index) => (
+        <g key={name} className="stop-enter" style={{ '--i': 7 + (index % 3) }} aria-hidden="true">
+          <rect x={x - 21} y={y - 11} width="42" height="22" rx="3" fill="var(--color-surface)" stroke="var(--color-ink)" strokeWidth="1.5" />
+          <text x={x} y={y + 5} textAnchor="middle" fontFamily="var(--font-display)" fontWeight="600" fontSize="14"
+            fill="var(--color-ink)">{name}</text>
+        </g>
+      ))}
+
+      {/* Stops and city names: the two ends large and dark, with code tags;
+          the rest small and muted */}
       {CITIES.map((city, index) => {
         const [x, y] = POINTS[city.name]
         const end = ends.includes(city.name)
@@ -124,6 +191,16 @@ export default function HeroMap({ from, to, changed }) {
               fill={end ? 'var(--color-ink)' : 'var(--color-muted)'} stroke="var(--color-paper)" strokeWidth="5" paintOrder="stroke">
               {city.name}
             </text>
+            {end && (() => {
+              const { x: tx, y: ty } = tagSpot(city)
+              return (
+                <g>
+                  <rect x={tx} y={ty} width={TAG_W} height="24" rx="3" fill="var(--color-ink)" />
+                  <text x={tx + TAG_W / 2} y={ty + 17} textAnchor="middle" fontFamily="var(--font-mono)" fontWeight="600"
+                    fontSize="14" fill="var(--color-surface)">{codeOf(city.name)}</text>
+                </g>
+              )
+            })()}
           </g>
         )
       })}

@@ -78,8 +78,8 @@ style and the old instruction not to change the design style.
   system font.
   Why: strong, plain, industrial type, like printing on a shipping label.
   <!-- 2026-11-23: "avoid generic fonts like Inter… strong, plain typography" -->
-- **Pickup and delivery codes use IBM Plex Mono (`font-mono`), and nothing
-  else does.** It is the typewriter cut of the same family: every digit is
+- **Pickup and delivery codes use IBM Plex Mono (`font-mono`), and so do
+  the city code tags on the Home map; nothing else does.** It is the typewriter cut of the same family: every digit is
   the same width, so a code is easy to read out one by one.
   Why: borrowed from IBM's Carbon system, which uses Plex the way we do.
   <!-- 2026-11-29: awesome-design ideas, "Do them" (A1) -->
@@ -212,6 +212,16 @@ exception.
   `--color-route-3`) and smaller city names. No new colours; the red
   `--color-hold` stays for the parcel only.
   Why: the eye should find the chosen route first; the network is context.
+- **The map is printed like a road atlas on a shipping label.** The network
+  lines are small roads (a `--color-route-2` edge with a `--color-surface`
+  middle) with signs for the main highways (M-1, M-2, N-5, M-4, N-25); a
+  thin ink frame with corner marks goes round it, with a north arrow and
+  "Diagram, not to scale"; and the two chosen cities get a black code tag
+  in IBM Plex Mono. Everything stays inside the picture's edges, so nothing
+  is cut off on a phone.
+  Why: it reads as real roads people already travel, and the frame and tags
+  match the parcel pass.
+  <!-- 2026-11-29: map ideas M1, M2 and M3, "combine all three together" -->
 - **The shipment's milestones (matched, picked up, delivered) are told in the
   walkthrough below, not as notes on the map.**
   Why: the map shows where; the walkthrough shows what happens.
