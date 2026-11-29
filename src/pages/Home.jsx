@@ -11,6 +11,7 @@ import { createSampleData } from '../data/sampleData.js'
 import HeroMap from '../components/HeroMap.jsx'
 import RouteJoin from '../components/RouteJoin.jsx'
 import { firstWithRole } from '../lib/profile.js'
+import { CodeStickers, CountUp, CursorLabel, InkFill, LineByLine, RouteTicker, ScrollRoad, TornCover, usePageFade, useParallax, useReducedMotion } from '../components/HomeMotion.jsx'
 // Dev-only (break-ui): worst-case data and its switch. Left out of the
 // production build, where import.meta.env.DEV is false.
 import { HOME_FIXTURES } from '../dev/homeFixtures.js'
@@ -69,14 +70,23 @@ function roadTime(hours) {
 const WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten']
 const inWords = (n) => WORDS[n] ?? String(n)
 
+// Pointing at (or focusing) a route shows it on the small map beside the
+// list (motion demo 11, desktop only), and a "Find a carrier" label follows
+// the mouse over the list (demo 14).
 function RouteList({ routes, onChoose }) {
+  const [shown, setShown] = useState(routes.find((r) => r.to === 'Lahore') ?? routes[0])
+  const area = useRef(null)
   return (
-    <ul data-testid="route-list" className="mt-8 border-t border-line">
+    <div className="mt-8 lg:grid lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:items-start lg:gap-12">
+    <div ref={area} className="relative">
+    <CursorLabel area={area}>Find a carrier →</CursorLabel>
+    <ul data-testid="route-list" className="border-t border-line">
       {routes.map(({ from, to, fromCode, toCode, hours }) => {
         const time = roadTime(hours)
         return (
         <li key={to}>
           <a href={fromCode && toCode ? `#/sender/${fromCode}-${toCode}` : '#/sender'} onClick={onChoose} data-testid="route-link"
+            onMouseEnter={() => setShown({ from, to })} onFocus={() => setShown({ from, to })}
             className="flex min-h-16 items-center gap-4 border-b border-line py-3 text-ink no-underline transition-colors
                        duration-(--dur-press) ease-[var(--ease-out)] hover:bg-surface/60 active:bg-sunk">
             <span className="min-w-0 flex-1">
@@ -94,13 +104,23 @@ function RouteList({ routes, onChoose }) {
         )
       })}
     </ul>
+    </div>
+    {shown && (
+      <div className="sticky top-24 hidden lg:block" aria-hidden="true" data-testid="route-preview">
+        <HeroMap from={shown.from} to={shown.to} changed preview />
+      </div>
+    )}
+    </div>
   )
 }
 
 // One line of the price comparison: a name, a price, and a bar drawn to scale.
 // It sits on the label-black band, so everything is white.
-// The bars are drawn at once (no scroll-in fill: DESIGN.md > Motion).
-function PriceRow({ name, note, price, highlight }) {
+// Motion demos 3 and 5: once the torn cover has peeled away (`start`), the
+// price counts up and its bar grows; the courier's estimate is drawn as an
+// outline that fills with ink as the band scrolls up the screen (`band`).
+function PriceRow({ name, note, price, highlight, start, band }) {
+  const amount = <CountUp to={price} start={start} format={formatPKR} />
   return (
     <li>
       <div className="flex items-end justify-between gap-4">
@@ -109,12 +129,12 @@ function PriceRow({ name, note, price, highlight }) {
           <span className="block text-on-brand-soft">{note}</span>
         </p>
         <p className="whitespace-nowrap font-display text-4xl font-bold tabular-nums leading-none sm:text-7xl">
-          {formatPKR(price)}
+          {highlight ? amount : <InkFill target={band}>{amount}</InkFill>}
         </p>
       </div>
       <div className="mt-3 h-4 rounded-full bg-white/15" aria-hidden="true">
-        <div className={`h-4 rounded-full ${highlight ? 'bg-hold' : 'bg-white/45'}`}
-          style={{ width: `${(price / COURIER_FEE) * 100}%` }} />
+        <div className={`price-grow h-4 rounded-full ${highlight ? 'bg-hold' : 'bg-white/45'}`}
+          style={{ width: start ? `${(price / COURIER_FEE) * 100}%` : '0%' }} />
       </div>
     </li>
   )
@@ -288,11 +308,67 @@ const STEPS = [
 // steps, and Enter or Space choose one). Changing step swaps only the
 // phone's screen, with a short fade (.step-swap); the text and milestones
 // change with it. On phones the buttons sit right above the phone.
+// Motion demo 4: while it is on screen, the walkthrough moves to the next
+// step by itself every few seconds, with a red line filling under the chosen
+// step to show when. It waits while the pointer or keyboard focus is inside,
+// and stops for good once someone picks a step. Off with reduced motion.
+const STEP_MS = 5000
+// Motion demo 6: on the pickup pass, a dot pulses twice to say "tap me";
+// tapping it opens a short note.
+function PassDot() {
+  const [open, setOpen] = useState(false)
+  return (
+    <span className="absolute -right-3 top-[64%] z-10 sm:-right-4">
+      <button type="button" className="pass-dot relative grid size-7 cursor-pointer place-items-center rounded-full border-2 border-ink bg-surface"
+        aria-expanded={open} aria-label="What is the pickup code for?" onClick={() => setOpen((o) => !o)} data-testid="pass-dot">
+        <span className="size-2 rounded-full bg-ink" />
+      </button>
+      {open && (
+        <span role="note" className="absolute right-9 top-0 w-52 rounded-control border-[1.5px] border-ink bg-surface px-3 py-2 text-sm text-ink step-swap">
+          The carrier types this code at pickup. No phone call needed.
+        </span>
+      )}
+    </span>
+  )
+}
+
 function Walkthrough() {
   const [current, setCurrent] = useState(0)
   const tabs = useRef([])
+  const lines = useRef([])
+  const box = useRef(null)
   const id = useId()
   const step = STEPS[current]
+  const reduced = useReducedMotion()
+  const [auto, setAuto] = useState(true)
+  const held = useRef(false)
+  const visible = useRef(false)
+  useEffect(() => {
+    const el = box.current
+    if (!el || !('IntersectionObserver' in window)) return
+    const observer = new IntersectionObserver(([entry]) => { visible.current = entry.isIntersecting }, { threshold: 0.4 })
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
+  useEffect(() => {
+    lines.current.forEach((line) => { if (line) line.style.width = '0%' })
+    if (!auto || reduced) return
+    let frame = 0
+    let elapsed = 0
+    let last = performance.now()
+    const tick = (now) => {
+      const gap = now - last
+      last = now
+      if (!held.current && visible.current) elapsed += gap
+      const line = lines.current[current]
+      if (line) line.style.width = `${Math.min(100, (elapsed / STEP_MS) * 100)}%`
+      if (elapsed >= STEP_MS) { setCurrent((c) => (c + 1) % STEPS.length); return }
+      frame = requestAnimationFrame(tick)
+    }
+    frame = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(frame)
+  }, [current, auto, reduced])
+  const choose = (index) => { setAuto(false); setCurrent(index) }
   const onKeyDown = (event) => {
     const move = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key]
     let next = move === undefined ? null : (current + move + STEPS.length) % STEPS.length
@@ -300,11 +376,13 @@ function Walkthrough() {
     if (event.key === 'End') next = STEPS.length - 1
     if (next === null) return
     event.preventDefault()
-    setCurrent(next)
+    choose(next)
     tabs.current[next]?.focus()
   }
   return (
-    <div className="mt-8 grid gap-6 lg:mt-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start lg:gap-16" data-testid="walkthrough">
+    <div ref={box} className="mt-8 grid gap-6 lg:mt-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start lg:gap-16" data-testid="walkthrough"
+      onPointerEnter={() => { held.current = true }} onPointerLeave={() => { held.current = false }}
+      onFocus={() => { held.current = true }} onBlur={() => { held.current = false }}>
       <div className="contents lg:block">
         <div role="tablist" aria-label="Steps" onKeyDown={onKeyDown}
           className="order-1 grid grid-cols-3 gap-px border-y border-line bg-line lg:grid-cols-1">
@@ -313,8 +391,8 @@ function Walkthrough() {
             return (
               <button key={s.label} type="button" role="tab" id={`${id}-tab-${index}`} aria-selected={chosen}
                 aria-controls={`${id}-panel`} tabIndex={chosen ? 0 : -1} data-testid="step-tab"
-                ref={(el) => { tabs.current[index] = el }} onClick={() => setCurrent(index)}
-                className={`flex min-h-14 min-w-0 cursor-pointer flex-col items-start justify-center gap-0.5 px-3 py-2 text-left lg:justify-start transition-colors
+                ref={(el) => { tabs.current[index] = el }} onClick={() => choose(index)}
+                className={`relative flex min-h-14 min-w-0 cursor-pointer flex-col items-start justify-center gap-0.5 px-3 py-2 text-left lg:justify-start transition-colors
                             duration-(--dur-press) ease-[var(--ease-out)] lg:flex-row lg:items-baseline lg:gap-3 lg:px-4 lg:py-4
                             ${chosen ? 'bg-surface text-ink shadow-[inset_0_4px_0_var(--color-hold)] lg:shadow-[inset_4px_0_0_var(--color-hold)]' : 'bg-paper text-muted hover:bg-surface active:bg-sunk'}`}>
                 <span className="font-display text-lg font-bold tabular-nums">0{index + 1}</span>
@@ -322,6 +400,10 @@ function Walkthrough() {
                   <span className="block font-display text-lg font-bold lg:text-2xl">{s.label}</span>
                   <span className="hidden text-sm lg:block">{s.title}</span>
                 </span>
+                {auto && !reduced && (
+                  <span aria-hidden="true" ref={(el) => { lines.current[index] = el }}
+                    className="absolute bottom-0 left-0 h-[3px] bg-hold" style={{ width: '0%' }} />
+                )}
               </button>
             )
           })}
@@ -337,9 +419,12 @@ function Walkthrough() {
         </div>
       </div>
       <div role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-tab-${current}`} className="order-2 lg:order-none">
-        <Phone label={step.phone}>
-          <div key={current} className="step-swap">{step.screen}</div>
-        </Phone>
+        <div className="relative mx-auto w-full max-w-[20rem]">
+          <Phone label={step.phone}>
+            <div key={current} className="step-swap">{step.screen}</div>
+          </Phone>
+          {current === STEPS.length - 1 && <PassDot key="dot" />}
+        </div>
       </div>
     </div>
   )
@@ -407,6 +492,69 @@ function PhotoCredit({ author, licence, licenceUrl, source, className = '', tone
   )
 }
 
+// "Already on the road": the photo moves a little slower than the page
+// (motion demo 13). Hidden on phones (below sm): it adds length, not information.
+function PhotoBand() {
+  const moving = useRef(null)
+  useParallax(moving)
+  return (
+    <section className="hidden overflow-hidden rounded-surface bg-brand text-white sm:grid lg:grid-cols-2" data-testid="photo-terminal">
+      <div className="relative aspect-[4/3] overflow-hidden lg:aspect-auto">
+        <div ref={moving} className="absolute inset-0 will-change-transform">
+          {[[terminalPrintLight, 'shot-light'], [terminalPrintDark, 'shot-dark']].map(([src, theme]) => (
+            <FadeInPhoto key={theme} src={src} width="1280" height="960" loading="lazy"
+              alt="Travellers carrying bags outside the Daewoo Express bus terminal in Bahawalpur"
+              className={`${theme} size-full object-cover`} />
+          ))}
+        </div>
+      </div>
+      <div className="self-center px-5 py-9 sm:px-12 sm:py-14">
+        <h2 className="text-4xl font-bold sm:text-6xl">Already on the road</h2>
+        <p className="mt-4 max-w-md text-lg text-on-brand-soft">
+          People travel between Pakistan's cities every day with room to spare. RaastaShare puts it to use.
+        </p>
+        <PhotoCredit className="mt-6 [&_a]:text-white" tone="text-on-brand-soft" author="Ammarkh" licence="CC BY-SA 3.0"
+          licenceUrl="https://creativecommons.org/licenses/by-sa/3.0/"
+          source="https://commons.wikimedia.org/wiki/File:BahawalpurDaewoo.JPG" />
+      </div>
+    </section>
+  )
+}
+
+// "What it costs" on its black band: a torn kraft cover peels off the first
+// time it is on screen (motion demo 7), then the prices count up and their
+// bars grow (demo 3); the courier estimate fills with ink on scroll (demo 5).
+function CostBand() {
+  const band = useRef(null)
+  const [start, setStart] = useState(false)
+  return (
+    <section ref={band} className="relative overflow-hidden rounded-surface bg-brand px-5 py-9 text-white sm:px-12 sm:py-14" data-testid="cost-band">
+      <TornCover target={band} onDone={() => setStart(true)} />
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h2 className="text-4xl font-bold sm:text-6xl">What it costs</h2>
+          <p className="mt-2 text-lg text-on-brand-soft">A {DEMO_KG} kg parcel from Islamabad to Lahore</p>
+        </div>
+        <span className="rounded-control bg-hold px-5 py-1.5 font-display text-2xl font-bold text-on-hold"
+          data-testid="saving-badge">
+          Save {savingPercent(DEMO_KG)}%<span className="ml-2 text-lg font-semibold">our estimate</span>
+        </span>
+      </div>
+      <ul className="mt-9 space-y-9">
+        <PriceRow name="Courier" note="Our estimate of a typical quote" price={COURIER_FEE} start={start} band={band} />
+        <PriceRow name="RaastaShare" highlight price={calculatePrice(DEMO_KG)} start={start} band={band}
+          note={`${keepTogether(formatPKR(BASE_FEE))} base + ${keepTogether(formatPKR(FEE_PER_KG))} × ${DEMO_KG}\u00a0kg`} />
+      </ul>
+    </section>
+  )
+}
+
+// The departure-board ticker (motion demo 12): every route from the list,
+// with its road time.
+const tickerItems = (routes) => routes.map(({ from, to, fromCode, toCode, hours }) => ({
+  key: to, codes: `${fromCode || from} → ${toCode || to}`, time: roadTime(hours) ?? '',
+}))
+
 // The intro (headline rising, routes drawing, parcel ride) plays on the first
 // visit to Home only; coming back shows the finished picture straight away.
 // Remembered for this browser tab. If storage is blocked, it simply plays.
@@ -424,6 +572,8 @@ export default function Home({ profile, setProfile }) {
   const routes = fixture.routes ?? ROUTES
 
   const [skipIntro] = useState(introSeen)
+  // Motion demo 8: the whole page fades in on the first visit.
+  const fade = usePageFade(!skipIntro)
   // The route chosen in the hero. The map, the fare and the "Find a carrier"
   // link all read these two, so they always show the same cities.
   // A change replaces both at once, so the last change always wins.
@@ -441,7 +591,7 @@ export default function Home({ profile, setProfile }) {
   }
 
   return (
-    <div className={`space-y-16 sm:space-y-24 ${skipIntro || route.changed ? 'intro-done' : ''}`}>
+    <div className={`space-y-16 sm:space-y-24 ${skipIntro || route.changed ? 'intro-done' : ''} ${fade}`}>
       {/* Hero: the headline on the left, the route map as the main picture,
           then the trust strip directly under it */}
       <div>
@@ -453,10 +603,10 @@ export default function Home({ profile, setProfile }) {
               text "someone" still fits on one line; at normal text sizes the caps
               are above the sizes used, so nothing changes. break-word is a last
               resort for anything still too wide. */}
-          <h1 className="hero-enter text-balance text-[min(3.4rem,15vw)] font-bold leading-none tracking-[-0.02em] [overflow-wrap:break-word]
-                         sm:text-[min(4.5rem,11.5vw)] lg:text-[min(3.5rem,4.9vw)]">
-            Send it with someone already going that way
-          </h1>
+          {/* Motion demo 10: the lines slide up one after another (first visit) */}
+          <LineByLine play={!skipIntro} text="Send it with someone already going that way"
+            className="text-balance text-[min(3.4rem,15vw)] font-bold leading-none tracking-[-0.02em] [overflow-wrap:break-word]
+                       sm:text-[min(4.5rem,11.5vw)] lg:text-[min(3.5rem,4.9vw)]" />
           <p className="hero-enter mt-4 max-w-md text-lg text-muted [--d:60ms] sm:leading-normal">
             RaastaShare matches your parcel with a traveller on the same intercity route who has space to spare.
           </p>
@@ -474,6 +624,7 @@ export default function Home({ profile, setProfile }) {
         <HeroMap from={route.from} to={route.to} changed={route.changed} />
       </section>
       <TrustStrip items={trust} />
+      {routes.length > 0 && <div className="mt-8"><RouteTicker items={tickerItems(routes)} /></div>}
       </div>
 
       {/* How it works: numbered steps, each beside the real screen */}
@@ -491,52 +642,25 @@ export default function Home({ profile, setProfile }) {
           the counts in the line under the heading come from the data. */}
       {routes.length > 0 && (
         <section>
-          <h2 className="text-4xl font-bold sm:text-6xl">Routes we cover</h2>
+          {/* Motion demos 2 and 1: code tags drop beside the heading, and a
+              road draws itself under it as you scroll */}
+          <h2 className="text-4xl font-bold sm:text-6xl">
+            Routes we cover <CodeStickers codes={routes.slice(0, 4).map((r) => r.toCode || r.to)} />
+          </h2>
           <p className="mt-2 max-w-2xl text-lg text-muted">
             From {routes[0].from} to {routes.length === 1 ? 'one other city' : `the ${inWords(routes.length)} other cities`}.
             {' '}Any two of the {inWords(CITIES.length)} work the same way.
           </p>
+          <ScrollRoad fromCode={routes[0].fromCode || routes[0].from} toCode={routes[routes.length - 1].toCode || routes[routes.length - 1].to} />
           <RouteList routes={routes} onChoose={become('sender')} />
         </section>
       )}
 
-      {/* A real photo: the trips already happen, with room to spare.
-          Hidden on phones (below sm): it adds length, not information. */}
-      <section className="hidden overflow-hidden rounded-surface bg-brand text-white sm:grid lg:grid-cols-2" data-testid="photo-terminal">
-        {[[terminalPrintLight, 'shot-light'], [terminalPrintDark, 'shot-dark']].map(([src, theme]) => (
-          <FadeInPhoto key={theme} src={src} width="1280" height="960" loading="lazy"
-            alt="Travellers carrying bags outside the Daewoo Express bus terminal in Bahawalpur"
-            className={`${theme} aspect-[4/3] size-full object-cover lg:aspect-auto`} />
-        ))}
-        <div className="self-center px-5 py-9 sm:px-12 sm:py-14">
-          <h2 className="text-4xl font-bold sm:text-6xl">Already on the road</h2>
-          <p className="mt-4 max-w-md text-lg text-on-brand-soft">
-            People travel between Pakistan's cities every day with room to spare. RaastaShare puts it to use.
-          </p>
-          <PhotoCredit className="mt-6 [&_a]:text-white" tone="text-on-brand-soft" author="Ammarkh" licence="CC BY-SA 3.0"
-            licenceUrl="https://creativecommons.org/licenses/by-sa/3.0/"
-            source="https://commons.wikimedia.org/wiki/File:BahawalpurDaewoo.JPG" />
-        </div>
-      </section>
+      {/* A real photo: the trips already happen, with room to spare */}
+      <PhotoBand />
 
       {/* Price comparison from the proposal, on a label-black band */}
-      <section className="rounded-surface bg-brand px-5 py-9 text-white sm:px-12 sm:py-14">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <h2 className="text-4xl font-bold sm:text-6xl">What it costs</h2>
-            <p className="mt-2 text-lg text-on-brand-soft">A {DEMO_KG} kg parcel from Islamabad to Lahore</p>
-          </div>
-          <span className="rounded-control bg-hold px-5 py-1.5 font-display text-2xl font-bold text-on-hold"
-            data-testid="saving-badge">
-            Save {savingPercent(DEMO_KG)}%<span className="ml-2 text-lg font-semibold">our estimate</span>
-          </span>
-        </div>
-        <ul className="mt-9 space-y-9">
-          <PriceRow name="Courier" note="Our estimate of a typical quote" price={COURIER_FEE} />
-          <PriceRow name="RaastaShare" highlight price={calculatePrice(DEMO_KG)}
-            note={`${keepTogether(formatPKR(BASE_FEE))} base + ${keepTogether(formatPKR(FEE_PER_KG))} × ${DEMO_KG}\u00a0kg`} />
-        </ul>
-      </section>
+      <CostBand />
 
       {/* Questions people ask before trusting a stranger with a parcel */}
       <section>

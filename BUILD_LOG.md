@@ -1817,3 +1817,25 @@ follow it, in one PR.
 - **Checked:** `check:design` passes, 17 of 17 unit tests, 18 of 18 browser
   tests (new test 18: the map, fare and link follow the finder). Before and
   after screenshots in `/mnt/project-files/home-redesign/`.
+
+## Stage 67: animations from the recorded websites (29 Nov 2026)
+
+Ahmad asked which animations from his recorded example sites we could use,
+"hypothetically ignoring the design rules", liked all 14 demos and asked for
+them on Home. He then asked to drop the box-flap opening: "just let it fade
+in". Each one is listed as a named exception in DESIGN.md ("Motion from the
+recorded websites"), and all of them switch off with reduced motion.
+
+- **New file:** `src/components/HomeMotion.jsx` holds the shared pieces
+  (scroll road, code stickers, count-up, ink fill, torn cover, page fade,
+  line-by-line headline, route ticker, parallax, cursor label).
+- **Home:** first-visit fade-in (600ms), headline rises line by line, the map
+  bus with a parcel on its roof, walkthrough autoplay with a progress line,
+  a tap-to-explain dot on the pickup pass, code stickers and a scrolling road
+  under "Routes we cover", a map preview that follows the hovered route
+  (desktop), a cursor label on route rows, a route ticker, a parallax photo
+  band, and a cost band that tears open, counts up and fills the price.
+- **Design check:** the new long animations are allowed by name in
+  `scripts/check-design.cjs`; the ticker is the second allowed linear easing.
+- **Checked:** `check:design` passes, 25 of 25 browser tests. Videos in
+  `/mnt/project-files/motion-build/`.

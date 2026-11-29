@@ -59,11 +59,12 @@ const CHECKS = [
   },
   {
     // Plain "ease" or "linear" are built-in curves, not the motion tokens.
-    // The AI-check bar is linear on purpose: it measures time.
+    // The AI-check bar is linear on purpose: it measures time. So is the
+    // Home ticker (demo 12): a departure board moves at an even speed.
     id: 'C3d',
     rule: 'Motion curves are the --ease-out / --ease-in-out tokens, not plain ease or linear (DESIGN.md > Motion)',
     applies: (file) => /\.css$/.test(file),
-    pattern: /^(?!.*ai-wait)\s*[^/*]*(?:animation|transition)(?:-timing-function)?\s*:[^;]*\b(?:ease|linear)\b(?![-(])/,
+    pattern: /^(?!.*(?:ai-wait|route-ticker))\s*[^/*]*(?:animation|transition)(?:-timing-function)?\s*:[^;]*\b(?:ease|linear)\b(?![-(])/,
     fix: 'Use var(--ease-out) or var(--ease-in-out).',
   },
   {
@@ -119,6 +120,18 @@ const LONG_MOTION_ALLOWED = {
   '.photo-fade': 'Home photos fading in once loaded',
   '.stop-settle': 'the delivery celebration (paid)',
   '.tick-pop': 'the success tick',
+  // Motion from the recorded websites (29 Nov 2026), DESIGN.md > Motion
+  '.code-sticker': 'city tags dropping beside a heading (demo 2)',
+  '.code-stickers': 'city tags dropping beside a heading (demo 2)',
+  '.price-grow': 'price bars growing with the count-up (demo 3)',
+  '.pass-dot': 'the pickup-pass dot pulsing twice (demo 6)',
+  '.torn-cover': 'torn cover peeling off the cost band (demo 7)',
+  '.page-fade-in': 'Home fading in on the first visit (demo 8)',
+  '.bus-change': 'the bus driving a new route (demo 9)',
+  '.map-dust': 'dust behind the bus (demo 9)',
+  '.intro-done .bus-change': 'the bus driving a new route (demo 9)',
+  '.lbl-play': 'the headline sliding up line by line (demo 10)',
+  '.route-ticker': 'the departure-board ticker (demo 12)',
 }
 {
   const file = path.join(SRC, 'index.css')

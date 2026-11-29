@@ -79,7 +79,8 @@ style and the old instruction not to change the design style.
   Why: strong, plain, industrial type, like printing on a shipping label.
   <!-- 2026-11-23: "avoid generic fonts like Inter… strong, plain typography" -->
 - **Pickup and delivery codes use IBM Plex Mono (`font-mono`), and so do
-  the city code tags on the Home map; nothing else does.** It is the typewriter cut of the same family: every digit is
+  the city code tags on Home (on the map, beside "Routes we cover", under
+  its scrolling road and in the departure-board ticker); nothing else does.** It is the typewriter cut of the same family: every digit is
   the same width, so a code is easy to read out one by one.
   Why: borrowed from IBM's Carbon system, which uses Plex the way we do.
   <!-- 2026-11-29: awesome-design ideas, "Do them" (A1) -->
@@ -159,6 +160,51 @@ style and the old instruction not to change the design style.
   Why: the 300ms rule was written without them, so the check could not
   enforce it, and a 350ms delivery road went unnoticed until 25 November.
   <!-- 2026-11-25: "do 1, 2 and 3" (name the exceptions, check durations) -->
+
+### Motion from the recorded websites
+
+- **These Home animations are allowed even where the rules above say no**
+  (scroll effects, longer than 300ms, an animation when Home opens). They
+  came from websites Ahmad recorded, were shown to him as live demos, and he
+  asked for all of them. Each is named in `LONG_MOTION_ALLOWED` where it
+  runs longer than 300ms, and every one is off with reduced motion (it
+  shows its finished state). The numbers match the demo page.
+  1. A road under "Routes we cover" draws itself as you scroll, and undraws
+     if you scroll back.
+  2. City code tags drop and bounce beside the "Routes we cover" heading the
+     first time it is on screen, one after another.
+  3. The two prices in "What it costs" count up from 0 and their bars grow,
+     once, right after the torn cover (7) has gone.
+  4. "How it works" moves to the next step by itself every 5 seconds while
+     it is on screen, with a red line filling under the chosen step. It
+     waits while the pointer or focus is inside and stops for good once
+     someone picks a step.
+  5. The courier price (our estimate) starts as an outline and fills with
+     ink as the cost band scrolls up the screen.
+  6. On the "Verify" step, a dot beside the pickup pass pulses twice; tapping
+     it opens a short note about the code.
+  7. A torn sheet of kraft paper peels up off the cost band the first time
+     it is on screen.
+  8. On the first visit in a tab, Home fades in (600ms). The box flaps from
+     the demo were dropped.
+     <!-- 2026-11-29: "drop the book opening sequence in the beginning, just let it fade in" -->
+  9. On the map, a small bus carrying the red parcel drives the chosen road
+     in the intro, with dust behind it, and drives a new road (1.2s) when the
+     route changes. The red is still only the parcel.
+  10. The headline slides up line by line on the first visit, instead of
+      rising as one block.
+  11. On desktop, pointing at or focusing a route in "Routes we cover" shows
+      it on a small map beside the list.
+  12. A black departure-board ticker under the trust strip slides every
+      route and its road time sideways, at an even speed (linear, like the
+      AI-check bar), and stops under the pointer. It is a fourth black band;
+      that is allowed for this strip only.
+  13. The "Already on the road" photo moves a little slower than the page.
+  14. On screens with a mouse, a "Find a carrier" label follows the pointer
+      over the route list; the normal pointer stays.
+  Why: Ahmad liked these from the recorded sites and asked to use all of
+  them, knowing they break the rules above.
+  <!-- 2026-11-29: "Show me what each would look like", then "All these are great, could you implement them?" -->
 
 ## Interaction
 
