@@ -592,22 +592,22 @@ export default function Home({ profile, setProfile }) {
 
   return (
     <div className={`space-y-16 sm:space-y-24 ${skipIntro || route.changed ? 'intro-done' : ''} ${fade}`}>
-      {/* Hero: the headline on the left, the route map as the main picture,
-          then the trust strip directly under it */}
+      {/* Hero: a poster-size headline across the full width, then the route
+          finder and the route map side by side, then the trust strip */}
       <div>
-      {/* Desktop: the text column is the wider one, so the headline sets in
-          three lines (not five), and the map's top lines up with it. */}
-      <section className="grid items-center gap-8 pt-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start lg:gap-8 lg:pt-2">
+      <section className="pt-2">
+        {/* Each size is also capped by the screen width (vw), so with very large
+            text "someone" still fits on one line; at normal text sizes the caps
+            are above the sizes used, so nothing changes. break-word is a last
+            resort for anything still too wide. Desktop: two lines across the
+            page, small enough that "Find a carrier" stays on the first screen. */}
+        {/* Motion demo 10: the lines slide up one after another (first visit) */}
+        <LineByLine play={!skipIntro} text="Send it with someone already going that way"
+          className="text-balance text-[min(3.6rem,15vw)] font-bold leading-[0.92] tracking-[-0.035em] [overflow-wrap:break-word]
+                     sm:text-[min(5.5rem,12vw)] lg:text-[min(6.6rem,8.6vw)]" />
+      <div className="mt-6 grid items-center gap-8 lg:mt-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start">
         <div>
-          {/* Each size is also capped by the screen width (vw), so with very large
-              text "someone" still fits on one line; at normal text sizes the caps
-              are above the sizes used, so nothing changes. break-word is a last
-              resort for anything still too wide. */}
-          {/* Motion demo 10: the lines slide up one after another (first visit) */}
-          <LineByLine play={!skipIntro} text="Send it with someone already going that way"
-            className="text-balance text-[min(3.4rem,15vw)] font-bold leading-none tracking-[-0.02em] [overflow-wrap:break-word]
-                       sm:text-[min(4.5rem,11.5vw)] lg:text-[min(3.5rem,4.9vw)]" />
-          <p className="hero-enter mt-4 max-w-md text-lg text-muted [--d:60ms] sm:leading-normal">
+          <p className="hero-enter max-w-md text-lg text-muted [--d:60ms] sm:leading-normal">
             RaastaShare matches your parcel with a traveller on the same intercity route who has space to spare.
           </p>
           <RouteFinder from={route.from} to={route.to} onChange={chooseRoute} onGo={become('sender')} />
@@ -622,6 +622,7 @@ export default function Home({ profile, setProfile }) {
         </div>
 
         <HeroMap from={route.from} to={route.to} changed={route.changed} />
+      </div>
       </section>
       <TrustStrip items={trust} />
       {routes.length > 0 && <div className="mt-8"><RouteTicker items={tickerItems(routes)} /></div>}

@@ -240,6 +240,12 @@ exception.
   the first screen.** Make the headline or the sentence shorter before
   making the map smaller.
   Why: a common laptop size; a button cut off at the fold looks broken.
+- **The headline is poster size and runs across the full width of the
+  hero,** above the route finder and the map (which sit side by side from
+  1024px up). It stays in IBM Plex Sans Condensed Bold, in sentence case.
+  Why: a big, confident title like the Tale of Two Tails site, while the map
+  keeps its half of the hero.
+  <!-- 2026-11-29: "keep the map but do the second option" (mockup A: big headline across the top, map kept) -->
 - **At 390px wide, the route finder and its button come before the map.**
   Why: on a phone the task comes first and the picture second.
 - **With larger text (browser zoom or a bigger default font) the page simply
