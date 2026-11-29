@@ -1869,3 +1869,19 @@ the recorded websites").
   in huge letters cut off at the bottom (20), and a red dot on the Delivery
   tab when a delivery is waiting on you (22, `waitingOnYou` in delivery.js,
   with unit tests).
+
+## Stage 70: tap a city on the map, carrier faces (29 Nov 2026)
+
+Ideas 26 and 27 from the Dialedweb recording (site 9), both approved by Ahmad.
+
+- **Map (26):** tap any city on the Home map to make it the "To" city. The
+  finder and the road on the map update together. With a mouse, pointing at
+  a city first shows a small tag with its code, name and road time
+  ("About 6.5 hours · tap to send here"). `roadTime` moved to format.js so the
+  map and Home share it.
+- **Carrier faces (27):** beside "Post a journey" at the bottom of Home, a row
+  of overlapping initial circles for the carriers who have posted trips, with
+  "+N" and "N carriers have posted trips". Hidden when there are none.
+- **Checked:** `check:design` passes, 30 unit tests, 25 of 25 browser tests
+  (test 18 now taps Karachi on the map). Screenshots in
+  `/mnt/project-files/site-ideas-build/26-27/`.

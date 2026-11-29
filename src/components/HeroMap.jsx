@@ -10,7 +10,10 @@
 // with signs for the main highways, a thin frame with corner marks goes
 // round it (with a north arrow and "Diagram, not to scale"), and the two
 // chosen cities get a black code tag (ISB, LHE) in the codes' typewriter font.
+import { useState } from 'react'
 import { codeOf } from './RouteCodes.jsx'
+import { tripHours } from '../data/constants.js'
+import { roadTime } from '../lib/format.js'
 
 // The points on the map. Eight cities, plus one junction south of Lahore
 // where the Faisalabad line joins the main line.
@@ -116,7 +119,21 @@ const CITIES = [
 // changed: true once the person has picked
 // a route themselves; the chosen road then redraws quickly (.route-change)
 // instead of joining the once-per-visit intro.
-export default function HeroMap({ from, to, changed }) {
+// Idea 26: tapping or clicking a city that is not one of the two ends makes
+// it the "To" city (onPick). With a mouse, pointing at it first shows a
+// small tag with its code, name and road time from the "From" city. The
+// route finder's dropdowns stay the keyboard way to choose.
+const PICK_W = 232
+function pickTag(city, from) {
+  const time = roadTime(tripHours(from, city.name))
+  const x = Math.min(Math.max(city.label.x - (city.label.anchor === 'end' ? PICK_W : city.label.anchor === 'middle' ? PICK_W / 2 : 0), FRAME.left + 6), FRAME.right - PICK_W - 6)
+  const below = city.label.y + 12
+  const y = below + 52 > FRAME.bottom - 6 ? city.label.y - 26 - 52 : below
+  return { x, y, time }
+}
+
+export default function HeroMap({ from, to, changed, onPick }) {
+  const [pointing, setPointing] = useState(null)
   const road = roadBetween(from, to)
   const ends = road ? [from, to] : []
   return (
@@ -184,7 +201,10 @@ export default function HeroMap({ from, to, changed }) {
         const [x, y] = POINTS[city.name]
         const end = ends.includes(city.name)
         return (
-          <g key={city.name} className="stop-enter" style={{ '--i': index }} data-end={end || undefined}>
+          <g key={city.name} className={`stop-enter${onPick && !end ? ' cursor-pointer' : ''}`} style={{ '--i': index }} data-end={end || undefined}
+            onClick={onPick && !end ? () => { setPointing(null); onPick(city.name) } : undefined}
+            onPointerEnter={onPick && !end ? (e) => e.pointerType === 'mouse' && setPointing(city.name) : undefined}
+            onPointerLeave={onPick ? () => setPointing(null) : undefined}>
             <circle cx={x} cy={y} r={end ? 12 : 7} fill="var(--color-surface)"
               stroke={end ? 'var(--color-ink)' : 'var(--color-route-2)'} strokeWidth={end ? 5 : 3} />
             <text x={city.label.x} y={city.label.y} textAnchor={city.label.anchor}
@@ -202,9 +222,28 @@ export default function HeroMap({ from, to, changed }) {
                 </g>
               )
             })()}
+            {/* A bigger, invisible spot to tap than the small stop itself (on top) */}
+            {onPick && !end && <circle cx={x} cy={y} r="22" fill="transparent" data-testid={`map-city-${codeOf(city.name)}`} />}
           </g>
         )
       })}
+
+      {/* Idea 26: the tag for the city under the mouse */}
+      {pointing && !ends.includes(pointing) && (() => {
+        const city = CITIES.find((c) => c.name === pointing)
+        const { x, y, time } = pickTag(city, from)
+        return (
+          <g aria-hidden="true" pointerEvents="none" data-testid="map-pick-tag">
+            <rect x={x} y={y} width={PICK_W} height="52" rx="3" fill="var(--color-surface)" stroke="var(--color-ink)" strokeWidth="2" />
+            <text x={x + 12} y={y + 22} fontFamily="var(--font-mono)" fontWeight="600" fontSize="15" fill="var(--color-ink)">
+              {codeOf(city.name)} · {city.name}
+            </text>
+            <text x={x + 12} y={y + 42} fontFamily="var(--font-body)" fontSize="13" fill="var(--color-muted)">
+              {time ? `${time[0].toUpperCase()}${time.slice(1)} · ` : ''}tap to send here
+            </text>
+          </g>
+        )
+      })()}
 
       {/* The bus (motion demo 9): a small bus carrying the red parcel drives
           the road once in the intro, leaving puffs of dust, then rests at the

@@ -6,6 +6,14 @@ export function formatCount(n) {
   return Math.round(n).toLocaleString('en-PK')
 }
 
+// Road time in plain words: "about 30 minutes", "about 4.5 hours". The times
+// are approximate (see tripHours in constants.js). Unknown (a pair missing
+// from the table gives 0) means no time is shown at all.
+export function roadTime(hours) {
+  if (!(hours > 0)) return null
+  return hours < 1 ? `about ${Math.round(hours * 60)} minutes` : `about ${hours} hours`
+}
+
 export function formatPKR(amount) {
   return `PKR ${Math.round(amount).toLocaleString('en-PK')}`
 }

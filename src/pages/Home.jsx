@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { BASE_FEE, FEE_PER_KG, COURIER_FEE, CITIES, CITY_CODES, PROHIBITED, MAX_CODE_TRIES, tripHours } from '../data/constants.js'
 import { calculatePrice, savingPercent } from '../lib/pricing.js'
-import { formatPKR } from '../lib/format.js'
+import { formatPKR, roadTime } from '../lib/format.js'
 import { ArrowRightIcon, CheckIcon, ChevronDownIcon } from '../components/Icons.jsx'
 import RouteCodes from '../components/RouteCodes.jsx'
 import { findMatches } from '../lib/matching.js'
@@ -59,13 +59,6 @@ const ROUTES = CITIES.filter((city) => city !== HUB).map((to) => ({
   from: HUB, to, fromCode: CITY_CODES[HUB], toCode: CITY_CODES[to], hours: tripHours(HUB, to),
 }))
 
-// Road time in plain words: "about 30 minutes", "about 4.5 hours". The times
-// are approximate (see tripHours in constants.js). Unknown (a pair missing
-// from the table gives 0) means no time is shown at all.
-function roadTime(hours) {
-  if (!(hours > 0)) return null
-  return hours < 1 ? `about ${Math.round(hours * 60)} minutes` : `about ${hours} hours`
-}
 
 // Small counts as words ("seven"), larger ones as digits.
 const WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten']
@@ -586,6 +579,35 @@ function CostBand() {
   )
 }
 
+// Idea 27: round initials of the carriers who have posted trips, and how
+// many there are. Counted from the journeys the app can see (the demo data
+// in the demo, real accounts on the live site); with none, nothing shows.
+// Initials, never photos; at most six circles, then "+N".
+const initials = (name) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('')
+function Carriers({ journeys }) {
+  const names = [...new Set(journeys.map((j) => j.carrierName).filter(Boolean))]
+  if (names.length === 0) return null
+  const shown = names.slice(0, 6)
+  const more = names.length - shown.length
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2" data-testid="carrier-stack">
+      <span className="flex" aria-hidden="true">
+        {shown.map((name, i) => (
+          <span key={name} className={`grid size-10 place-items-center rounded-full border-2 border-ink bg-surface font-mono text-sm font-semibold text-ink ${i ? '-ml-2.5' : ''}`}>
+            {initials(name)}
+          </span>
+        ))}
+        {more > 0 && (
+          <span className="-ml-2.5 grid size-10 place-items-center rounded-full border-2 border-ink bg-ink font-mono text-sm font-semibold text-paper">+{more}</span>
+        )}
+      </span>
+      <span className="font-bold">
+        {names.length === 1 ? '1 carrier has' : `${names.length} carriers have`} posted trips
+      </span>
+    </div>
+  )
+}
+
 // Idea 6: on phones, once the route finder has scrolled off the top, a slim
 // black bar with the chosen route and "Find a carrier" sits just above the
 // tab bar. It goes again when the closing section (which has its own
@@ -718,7 +740,7 @@ function introSeen() {
   try { return sessionStorage.getItem(INTRO_KEY) === '1' } catch { return false }
 }
 
-export default function Home({ profile, setProfile }) {
+export default function Home({ state, profile, setProfile }) {
   // The trust facts and routes come from here, so the break-ui toggle (dev
   // only) can swap in worst-case data at this one point.
   const dataMode = import.meta.env.DEV ? new URLSearchParams(window.location.search).get('data') : null
@@ -776,7 +798,8 @@ export default function Home({ profile, setProfile }) {
           </p>
         </div>
 
-        <HeroMap from={route.from} to={route.to} changed={route.changed} />
+        <HeroMap from={route.from} to={route.to} changed={route.changed}
+          onPick={(city) => city !== route.from && city !== route.to && chooseRoute(route.from, city)} />
       </div>
       </section>
       <TrustStrip items={trust} />
@@ -846,7 +869,10 @@ export default function Home({ profile, setProfile }) {
         </div>
         <div className="flex flex-col items-start justify-between gap-7 bg-sunk px-5 py-10 text-ink sm:px-10 sm:py-14">
           <h2 className="text-3xl font-bold sm:text-4xl">Travelling anyway? Earn from the space you have.</h2>
-          <a href="#/carrier" className="btn btn-primary" onClick={become('carrier')}>Post a journey</a>
+          <div className="flex flex-col items-start gap-5">
+            <a href="#/carrier" className="btn btn-primary" onClick={become('carrier')}>Post a journey</a>
+            <Carriers journeys={state?.journeys ?? []} />
+          </div>
         </div>
       </section>
       <PinnedFinder from={route.from} to={route.to} onGo={become('sender')} />

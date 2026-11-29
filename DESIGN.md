@@ -385,3 +385,14 @@ sites. He picked them by number; the numbers match that page.
   joined by dashed arrows, with one red dot for the money held and a line
   underneath about both people rating the trip. It says payments are
   simulated.
+- **26. Tapping or clicking a city on the Home map makes it the "To" city.**
+  With a mouse, pointing at a city first shows a square tag with its code
+  (Plex Mono), name and road time from the "From" city. The two end cities do
+  nothing when tapped. The dropdowns stay the keyboard way to choose, and the
+  map, the finder and the link still always show the same route.
+  <!-- 2026-11-29: "26: This is good, let's do this" -->
+- **27. Beside "Post a journey", round initials of the carriers who have
+  posted trips, and a line counting them.** Counted from the journeys the
+  app can see; nothing shows when there are none. Initials, never photos;
+  six circles at most, then "+N".
+  <!-- 2026-11-29: "27: This is also good" -->
