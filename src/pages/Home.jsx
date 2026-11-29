@@ -71,15 +71,13 @@ function roadTime(hours) {
 const WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten']
 const inWords = (n) => WORDS[n] ?? String(n)
 
-// Pointing at (or focusing) a route shows it on the small map beside the
-// list (motion demo 11, desktop only), and a "Find a carrier" label follows
-// the mouse over the list (demo 14).
+// A "Find a carrier" label follows the mouse over the list (motion demo 14).
+// Demo 11 (a small map beside the list) was taken out: it repeated the map
+// at the top of the page.
 function RouteList({ routes, onChoose }) {
-  const [shown, setShown] = useState(routes.find((r) => r.to === 'Lahore') ?? routes[0])
   const area = useRef(null)
   return (
-    <div className="mt-8 lg:grid lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:items-start lg:gap-12">
-    <div ref={area} className="relative">
+    <div ref={area} className="relative mt-8">
     <CursorLabel area={area}>Find a carrier →</CursorLabel>
     <ul data-testid="route-list" className="border-t border-line">
       {routes.map(({ from, to, fromCode, toCode, hours }) => {
@@ -87,7 +85,6 @@ function RouteList({ routes, onChoose }) {
         return (
         <li key={to}>
           <a href={fromCode && toCode ? `#/sender/${fromCode}-${toCode}` : '#/sender'} onClick={onChoose} data-testid="route-link"
-            onMouseEnter={() => setShown({ from, to })} onFocus={() => setShown({ from, to })}
             className="flex min-h-16 items-center gap-4 border-b border-line py-3 text-ink no-underline transition-colors
                        duration-(--dur-press) ease-[var(--ease-out)] hover:bg-surface/60 active:bg-sunk">
             <span className="min-w-0 flex-1">
@@ -105,12 +102,6 @@ function RouteList({ routes, onChoose }) {
         )
       })}
     </ul>
-    </div>
-    {shown && (
-      <div className="sticky top-24 hidden lg:block" aria-hidden="true" data-testid="route-preview">
-        <HeroMap from={shown.from} to={shown.to} changed preview />
-      </div>
-    )}
     </div>
   )
 }

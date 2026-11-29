@@ -194,8 +194,9 @@ style and the old instruction not to change the design style.
      route changes. The red is still only the parcel.
   10. The headline slides up line by line on the first visit, instead of
       rising as one block.
-  11. On desktop, pointing at or focusing a route in "Routes we cover" shows
-      it on a small map beside the list.
+  11. (Removed: a small map beside "Routes we cover" repeated the map at the
+      top of the page.)
+      <!-- 2026-11-29: "If we already got a map at the bottom next to the routes, doesn't that defeat the purpose of the map on top?" -->
   12. A black departure-board ticker under the trust strip slides every
       route and its road time sideways, at an even speed (linear, like the
       AI-check bar), and stops under the pointer. It is a fourth black band;

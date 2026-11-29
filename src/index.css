@@ -643,8 +643,6 @@ h1[tabindex="-1"]:focus { outline: none; }
 .lbl-play .lbl-word { animation: line-up 700ms var(--ease-out) calc(var(--line, 0) * 130ms) backwards; }
 @keyframes line-up { from { transform: translateY(calc(105% + .25em)); } }
 
-/* 11. The small map beside the route list never plays the intro. */
-.map-preview :is(.route-draw, .stop-enter) { animation: none; }
 
 /* 12. The departure-board ticker slides one copy's width, for ever. */
 .route-ticker-track { animation: ticker-slide 40s linear infinite; }
