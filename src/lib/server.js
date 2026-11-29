@@ -84,43 +84,47 @@ export async function signOut() {
 
 // ---- Data ------------------------------------------------------------------
 
-// Chat, ratings, photos and cancelling need database/05-upgrades.sql. Until
-// it has been run, the app works as before and those parts say so.
-export let upgradesReady = true
+// The rows as the server last sent them, per table. A live update reloads
+// only the tables that changed and reuses these for the rest.
+const lastRows = {}
+const ALL_TABLES = ['journeys', 'shipments', 'deliveries', 'messages', 'ratings']
 
 // Everything this person may see, as the app's
 // { journeys, shipments, deliveries, messages, ratings }.
-export async function loadServerState() {
+// tables: only reload these (a live update); leave out to reload everything.
+export async function loadServerState(tables = ALL_TABLES) {
   const supabase = await getClient()
-  const [journeys, shipments, deliveries, codes, messages, ratings] = await Promise.all([
-    supabase.from('journeys').select('*'),
-    supabase.from('shipments').select('*'),
-    supabase.from('deliveries').select('*'),
-    supabase.from('delivery_codes').select('*'),
-    supabase.from('messages').select('*'),
-    supabase.from('ratings').select('*'),
-  ])
-  const failed = [journeys, shipments, deliveries, codes].find((r) => r.error)
+  // The codes are made by the server when a delivery changes, so they come with deliveries.
+  const names = tables.includes('deliveries') ? [...tables, 'delivery_codes'] : tables
+  const results = await Promise.all(names.map((name) => supabase.from(name).select('*')))
+  const failed = results.find((r) => r.error)
   if (failed) throw new Error(plain(failed.error, 'Could not load the latest data from the server.'))
-  upgradesReady = !messages.error && !ratings.error
+  names.forEach((name, i) => { lastRows[name] = results[i].data })
   return stateFromRows({
-    journeys: journeys.data, shipments: shipments.data, deliveries: deliveries.data, codes: codes.data,
-    messages: messages.data || [], ratings: ratings.data || [],
+    journeys: lastRows.journeys || [], shipments: lastRows.shipments || [],
+    deliveries: lastRows.deliveries || [], codes: lastRows.delivery_codes || [],
+    messages: lastRows.messages || [], ratings: lastRows.ratings || [],
   })
 }
 
 // ---- Live updates ------------------------------------------------------------
 
 // Call back whenever someone changes a trip, parcel, delivery, message or
-// rating this person may see. Several changes close together (one save can
-// touch three tables) bring one call. Returns a function that stops listening.
+// rating this person may see, with the list of tables that changed. Several
+// changes close together (one save can touch three tables) bring one call.
+// Returns a function that stops listening.
 export async function watchChanges(callback) {
   const supabase = await getClient()
   let timer = null
-  const soon = () => { clearTimeout(timer); timer = setTimeout(callback, 300) }
+  let changed = new Set()
+  const soon = (table) => {
+    changed.add(table)
+    clearTimeout(timer)
+    timer = setTimeout(() => { const tables = [...changed]; changed = new Set(); callback(tables) }, 300)
+  }
   const channel = supabase.channel('raastashare-live')
-  for (const table of ['journeys', 'shipments', 'deliveries', 'messages', 'ratings']) {
-    channel.on('postgres_changes', { event: '*', schema: 'public', table }, soon)
+  for (const table of ALL_TABLES) {
+    channel.on('postgres_changes', { event: '*', schema: 'public', table }, () => soon(table))
   }
   channel.subscribe()
   return () => { clearTimeout(timer); supabase.removeChannel(channel) }

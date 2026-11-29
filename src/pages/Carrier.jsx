@@ -7,7 +7,7 @@ import { calculatePrice } from '../lib/pricing.js'
 import { startDelivery } from '../lib/delivery.js'
 import { goTo } from '../lib/navigation.js'
 import { sendToWebhook } from '../lib/webhook.js'
-import { dayAt, makeId, formatDateTime, formatDay, formatPKR, isolate, vehicleLabel, vehicleSubject } from '../lib/format.js'
+import { dayAt, makeId, pkTime, formatDateTime, formatDay, formatPKR, isolate, vehicleLabel, vehicleSubject } from '../lib/format.js'
 import { ChevronDownIcon } from '../components/Icons.jsx'
 import PageHeader from '../components/PageHeader.jsx'
 import RoleNotice from '../components/RoleNotice.jsx'
@@ -304,7 +304,7 @@ export default function Carrier({ state, save, profile, setProfile }) {
     // the same top value the capacity box allows, so typos are caught.
     const limit = vehicle.maxKg ?? MAX_SPARE_KG
     if (spare > limit) return fail('spare', `${vehicleSubject(vehicleType)} can take up to ${limit} kg.`)
-    if (new Date(departure) <= new Date()) return fail('departure', 'That time has already passed. Choose a later departure time.')
+    if (pkTime(departure) <= Date.now()) return fail('departure', 'That time has already passed. Choose a later departure time.')
 
     // Stop the same journey being posted twice (e.g. tapping the button again).
     const alreadyPosted = state.journeys.some((j) =>

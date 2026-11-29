@@ -25,6 +25,14 @@ export function toInputValue(date) {
     `T${pad(date.getHours())}:${pad(date.getMinutes())}`
 }
 
+// A departure or deadline ("2026-11-11T18:00", no time zone) -> the moment
+// it means, read as Pakistan time, the same way the server reads it
+// (pk_time in database/03-codes-and-timers.sql). Without this, a phone set
+// to another time zone would disagree with the server about what has passed.
+export function pkTime(value) {
+  return new Date(`${String(value).slice(0, 16)}:00+05:00`).getTime()
+}
+
 // A date some days from today at a fixed hour, e.g. dayAt(1, 18) = tomorrow 6 pm.
 export function dayAt(daysFromToday, hour, minute = 0) {
   const d = new Date()

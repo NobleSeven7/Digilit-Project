@@ -101,6 +101,16 @@ export function stateFromRows({ journeys, shipments, deliveries, codes, messages
   }
 }
 
+// Only the columns whose value changed (plus the id). Sending the whole row
+// would write back old values for columns someone else changed meanwhile.
+function changedColumns(was, is) {
+  const row = { id: is.id }
+  for (const [column, value] of Object.entries(is)) {
+    if (JSON.stringify(value) !== JSON.stringify(was[column])) row[column] = value
+  }
+  return row
+}
+
 // What changed between two states, per table: new rows to add, changed
 // rows to update and ids to remove, plus the codes rows to write. Only
 // changed records are sent. New and changed rows are kept apart because the
@@ -110,13 +120,14 @@ export function changesBetween(before, after) {
   for (const table of TABLES) {
     const was = before[table] || []
     const is = after[table] || []
-    const old = new Map(was.map((r) => [r.id, JSON.stringify(r)]))
+    const old = new Map(was.map((r) => [r.id, r]))
     const now = new Set(is.map((r) => r.id))
     changes.insert[table] = is.filter((r) => !old.has(r.id)).map((r) => toRow(table, r))
     const addOnly = ADD_ONLY.includes(table)
     changes.update[table] = addOnly ? [] : is
-      .filter((r) => old.has(r.id) && old.get(r.id) !== JSON.stringify(r))
-      .map((r) => toRow(table, r))
+      .filter((r) => old.has(r.id))
+      .map((r) => changedColumns(toRow(table, old.get(r.id)), toRow(table, r)))
+      .filter((row) => Object.keys(row).length > 1)
     // (A removed delivery takes its messages and ratings with it on the server.)
     changes.remove[table] = addOnly ? [] : was.map((r) => r.id).filter((id) => !now.has(id))
   }

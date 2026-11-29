@@ -4,7 +4,7 @@
 import {
   VEHICLES, PERISHABLE_MAX_TRIP_HOURS, TIME_BUFFER_HOURS, DELIVERY, tripHours,
 } from '../data/constants.js'
-import { vehicleSubject, onVehicle } from './format.js' // wording only, not the rules
+import { vehicleSubject, onVehicle, pkTime } from './format.js'
 
 const HOUR_MS = 60 * 60 * 1000 // milliseconds in one hour
 
@@ -111,7 +111,7 @@ export function evaluateCarrier(shipment, journey) {
 // offered the day after. (This decides which journeys are checked at all;
 // the four rules themselves are unchanged.)
 export function isAvailable(journey, now = Date.now()) {
-  return journey.status === 'Open' && new Date(journey.departure).getTime() > now
+  return journey.status === 'Open' && pkTime(journey.departure) > now
 }
 
 // ---- Space already booked ----------------------------------------------
