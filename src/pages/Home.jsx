@@ -861,18 +861,17 @@ export default function Home({ state, profile, setProfile }) {
       </section>
 
       {/* Closing: the same two choices again, as a two-colour split: label
-          black for senders, kraft for carriers. One line and one button each. */}
+          black for senders, kraft for carriers. One line and one button each; the
+          halves share rows so both buttons line up. */}
       <section className="grid overflow-hidden rounded-surface sm:grid-cols-2" data-testid="closing-split">
-        <div className="flex flex-col items-start justify-between gap-7 bg-brand px-5 py-10 text-white sm:px-10 sm:py-14">
+        <div className="flex flex-col items-start gap-7 sm:row-span-3 sm:grid sm:grid-rows-subgrid sm:justify-items-start bg-brand px-5 py-10 text-white sm:px-10 sm:py-14">
           <h2 className="text-3xl font-bold sm:text-4xl">Sending something? Put it on a trip that is already going.</h2>
           <a href="#/sender" className="btn btn-secondary" onClick={become('sender')}>Post a parcel</a>
         </div>
-        <div className="flex flex-col items-start justify-between gap-7 bg-sunk px-5 py-10 text-ink sm:px-10 sm:py-14">
+        <div className="flex flex-col items-start gap-7 sm:row-span-3 sm:grid sm:grid-rows-subgrid sm:justify-items-start bg-sunk px-5 py-10 text-ink sm:px-10 sm:py-14">
           <h2 className="text-3xl font-bold sm:text-4xl">Travelling anyway? Earn from the space you have.</h2>
-          <div className="flex flex-col items-start gap-5">
-            <a href="#/carrier" className="btn btn-primary" onClick={become('carrier')}>Post a journey</a>
-            <Carriers journeys={state?.journeys ?? []} />
-          </div>
+          <a href="#/carrier" className="btn btn-primary" onClick={become('carrier')}>Post a journey</a>
+          <Carriers journeys={state?.journeys ?? []} />
         </div>
       </section>
       <PinnedFinder from={route.from} to={route.to} onGo={become('sender')} />
