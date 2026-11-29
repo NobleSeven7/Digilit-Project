@@ -600,20 +600,9 @@ h1[tabindex="-1"]:focus { outline: none; }
 .torn-cover.is-peeling { animation: torn-peel 900ms cubic-bezier(.6, 0, .2, 1) forwards; }
 @keyframes torn-peel { to { transform: translateY(-110%); } }
 
-/* 8. Two cardboard flaps over the page that swing open on the first visit. */
-.box-flaps { position: fixed; inset: 0; z-index: 60; pointer-events: none; perspective: 1400px; }
-.box-flap {
-  position: absolute; top: 0; bottom: 0; width: 50%;
-  background-color: var(--color-route-3); background-image: var(--paper-grain);
-  transition: transform 900ms cubic-bezier(.5, 0, .2, 1);
-}
-.box-flap-left { left: 0; transform-origin: left center; border-right: 1px dashed var(--color-ink); }
-.box-flap-right { right: 0; transform-origin: right center; border-left: 1px dashed var(--color-ink); }
-.box-tape { position: absolute; top: 0; bottom: 0; width: 28px; background: var(--color-hold); opacity: .9; }
-.box-flap-left .box-tape { right: -1px; }
-.box-flap-right .box-tape { left: -1px; }
-.box-flaps.is-open .box-flap-left { transform: rotateY(-100deg); }
-.box-flaps.is-open .box-flap-right { transform: rotateY(100deg); }
+/* 8. Home fades in on the first visit in a tab. */
+.page-fade-in { animation: page-fade 600ms var(--ease-out) backwards; }
+@keyframes page-fade { from { opacity: 0; } }
 
 /* 9. The bus on the Home map: it drives the road in the intro (the
    .map-parcel rules above) and down a new road when the route changes,
@@ -657,7 +646,8 @@ h1[tabindex="-1"]:focus { outline: none; }
 
 @media (prefers-reduced-motion: reduce) {
   .code-sticker { opacity: 1; translate: none; animation: none !important; }
-  .price-grow, .box-flap, .cursor-label { transition: none; }
+  .price-grow, .cursor-label { transition: none; }
+  .page-fade-in { animation: none; }
   .pass-dot::before, .torn-cover, .map-dust, .lbl-play .lbl-word, .route-ticker-track { animation: none !important; }
   .bus-change .map-parcel { animation: none; }
   .route-ticker-track { flex-wrap: wrap; width: auto; row-gap: .5rem; }

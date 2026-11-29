@@ -11,7 +11,7 @@ import { createSampleData } from '../data/sampleData.js'
 import HeroMap from '../components/HeroMap.jsx'
 import RouteJoin from '../components/RouteJoin.jsx'
 import { firstWithRole } from '../lib/profile.js'
-import { BoxFlaps, CodeStickers, CountUp, CursorLabel, InkFill, LineByLine, RouteTicker, ScrollRoad, TornCover, useParallax, useReducedMotion } from '../components/HomeMotion.jsx'
+import { CodeStickers, CountUp, CursorLabel, InkFill, LineByLine, RouteTicker, ScrollRoad, TornCover, usePageFade, useParallax, useReducedMotion } from '../components/HomeMotion.jsx'
 // Dev-only (break-ui): worst-case data and its switch. Left out of the
 // production build, where import.meta.env.DEV is false.
 import { HOME_FIXTURES } from '../dev/homeFixtures.js'
@@ -572,6 +572,8 @@ export default function Home({ profile, setProfile }) {
   const routes = fixture.routes ?? ROUTES
 
   const [skipIntro] = useState(introSeen)
+  // Motion demo 8: the whole page fades in on the first visit.
+  const fade = usePageFade(!skipIntro)
   // The route chosen in the hero. The map, the fare and the "Find a carrier"
   // link all read these two, so they always show the same cities.
   // A change replaces both at once, so the last change always wins.
@@ -589,9 +591,7 @@ export default function Home({ profile, setProfile }) {
   }
 
   return (
-    <div className={`space-y-16 sm:space-y-24 ${skipIntro || route.changed ? 'intro-done' : ''}`}>
-      {/* Motion demo 8: box flaps open over the page on the first visit */}
-      <BoxFlaps play={!skipIntro} />
+    <div className={`space-y-16 sm:space-y-24 ${skipIntro || route.changed ? 'intro-done' : ''} ${fade}`}>
       {/* Hero: the headline on the left, the route map as the main picture,
           then the trust strip directly under it */}
       <div>

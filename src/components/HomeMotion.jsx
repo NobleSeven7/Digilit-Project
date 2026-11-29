@@ -5,7 +5,7 @@
 //   3 prices counting up                          (CountUp)
 //   5 a hollow price filling with ink on scroll   (InkFill)
 //   7 a torn kraft cover peeling off a black band (TornCover)
-//   8 box flaps opening when Home first loads     (BoxFlaps)
+//   8 Home fading in on the first visit           (usePageFade)
 //  10 the headline sliding up line by line        (LineByLine)
 //  12 a departure-board ticker of routes          (RouteTicker)
 //  13 the photo moving slower than the page       (useParallax)
@@ -185,26 +185,11 @@ export function TornCover({ target, onDone }) {
   return <span aria-hidden="true" className={`torn-cover ${seen ? 'is-peeling' : ''}`} />
 }
 
-// 8. Two cardboard flaps, taped down the middle, that open over the page the
-// first time Home loads in this tab. They never take a click.
-export function BoxFlaps({ play }) {
-  const [open, setOpen] = useState(false)
-  const [gone, setGone] = useState(!play)
+// 8. On the first visit in a tab, the page fades in (Ahmad chose this over
+// the box flaps from the demo). Returns the class for Home's outer box.
+export function usePageFade(play) {
   const reduced = useReducedMotion()
-  useEffect(() => {
-    if (gone) return
-    if (reduced) { setGone(true); return }
-    const start = setTimeout(() => setOpen(true), 250)
-    const end = setTimeout(() => setGone(true), 1300)
-    return () => { clearTimeout(start); clearTimeout(end) }
-  }, [gone, reduced])
-  if (gone) return null
-  return (
-    <div aria-hidden="true" className={`box-flaps ${open ? 'is-open' : ''}`} data-testid="box-flaps">
-      <span className="box-flap box-flap-left"><span className="box-tape" /></span>
-      <span className="box-flap box-flap-right"><span className="box-tape" /></span>
-    </div>
-  )
+  return play && !reduced ? 'page-fade-in' : ''
 }
 
 // 10. A headline whose lines slide up out of a mask one after another. The

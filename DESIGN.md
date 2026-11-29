@@ -185,8 +185,9 @@ style and the old instruction not to change the design style.
      it opens a short note about the code.
   7. A torn sheet of kraft paper peels up off the cost band the first time
      it is on screen.
-  8. On the first visit in a tab, two taped cardboard flaps swing open over
-     Home (about one second). They never take a click.
+  8. On the first visit in a tab, Home fades in (600ms). The box flaps from
+     the demo were dropped.
+     <!-- 2026-11-29: "drop the book opening sequence in the beginning, just let it fade in" -->
   9. On the map, a small bus carrying the red parcel drives the chosen road
      in the intro, with dust behind it, and drives a new road (1.2s) when the
      route changes. The red is still only the parcel.

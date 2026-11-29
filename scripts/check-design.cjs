@@ -126,7 +126,7 @@ const LONG_MOTION_ALLOWED = {
   '.price-grow': 'price bars growing with the count-up (demo 3)',
   '.pass-dot': 'the pickup-pass dot pulsing twice (demo 6)',
   '.torn-cover': 'torn cover peeling off the cost band (demo 7)',
-  '.box-flap': 'box flaps opening on the first visit (demo 8)',
+  '.page-fade-in': 'Home fading in on the first visit (demo 8)',
   '.bus-change': 'the bus driving a new route (demo 9)',
   '.map-dust': 'dust behind the bus (demo 9)',
   '.intro-done .bus-change': 'the bus driving a new route (demo 9)',
