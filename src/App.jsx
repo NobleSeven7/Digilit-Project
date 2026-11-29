@@ -6,6 +6,7 @@ import { getProfile, PROFILES, profileKey, saveProfile } from './lib/profile.js'
 import posthog, { posthogEnabled } from './lib/posthog.js'
 import { serverEnabled, currentProfile, onAccountChange, loadServerState, pushChanges, signOut, watchChanges } from './lib/server.js'
 import Layout from './components/Layout.jsx'
+import { waitingOnYou } from './lib/delivery.js'
 import SignIn from './components/SignIn.jsx'
 import Home from './pages/Home.jsx'
 import Sender from './pages/Sender.jsx'
@@ -208,6 +209,7 @@ export default function App() {
 
   return (
     <Layout currentPage={page} profile={profile} saveFailed={saveFailed} serverProblem={serverProblem}
+      deliveryWaiting={waitingOnYou(state, profile)}
       onReset={serverEnabled ? null : handleReset}
       setProfile={serverEnabled ? null : setProfile}
       onSignOut={serverEnabled ? signOut : null}>

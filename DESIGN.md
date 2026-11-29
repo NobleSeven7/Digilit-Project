@@ -179,10 +179,11 @@ style and the old instruction not to change the design style.
      it is on screen, with a red line filling under the chosen step. It
      waits while the pointer or focus is inside and stops for good once
      someone picks a step.
-  5. The courier price (our estimate) starts as an outline and fills with
-     ink as the cost band scrolls up the screen.
-  6. On the "Verify" step, a dot beside the pickup pass pulses twice; tapping
-     it opens a short note about the code.
+  5. RaastaShare's price starts as an outline and fills with ink as the cost
+     band scrolls up the screen. (It was the courier price until idea 9 below
+     made the courier estimate stay an outline.)
+  6. On the "Verify" step, two dots beside the pickup pass pulse twice;
+     tapping one opens a short note (who is carrying it, what the code is for).
   7. A torn sheet of kraft paper peels up off the cost band the first time
      it is on screen.
   8. On the first visit in a tab, Home fades in (600ms). The box flaps from
@@ -339,3 +340,47 @@ exception.
 - **Where Home first explains how payment is protected, it also says that
   payments are simulated in this student prototype.**
   Why: the site is public, and no real money moves.
+
+### Ideas from the recorded websites
+
+These come from the ideas page made from Ahmad's screen recordings of other
+sites. He picked them by number; the numbers match that page.
+<!-- 2026-11-29: "do the ones you mentioned, namely 12, 14, 6 and 9, also do 15, 16, 18, 20, 21, 22 and 23" -->
+
+- **6. On phones, a slim black bar with the chosen route (Plex Mono codes)
+  and "Find a carrier" sits just above the tab bar** once the route finder has
+  scrolled off, until the closing section comes on screen. It just appears,
+  with no slide. Not shown from 768px up.
+  Why: most visitors are on phones, and the main action was a long scroll away.
+- **9. A price that is only our estimate is drawn as an outline; an exact
+  price is solid.** It still says "our estimate" in words.
+  Why: the look tells people which number is measured and which is a guess.
+- **12. On desktop the FAQ heading and a "Check what you can send" button sit
+  on the left, the questions on the right.** Phones keep one column.
+- **14. "What can't go" is its own section on Home, above the FAQ:** the
+  same list senders tick (`PROHIBITED` in constants.js), in two columns with
+  thin lines. The footer keeps it too, for every other page.
+  Why: people ask "can I send this?" before they trust a stranger.
+- **15. The footer has the name, "Back to top", four tiles (What can't go,
+  About this demo, Post a parcel, Post a journey) and the demo note.** Tiles
+  are surface colour with a thin ink border and square corners.
+- **16.** See Motion item 6: two dots beside the pickup pass.
+- **18. A list heading can have a small square box with how many items the
+  list has** ("Routes we cover", "FAQ's"). The number is always counted from
+  the list, never typed.
+- **20. "RaastaShare" in huge letters is cut off by the bottom of the footer**
+  (on phones, by the top of the tab bar). It is a picture of the name, hidden
+  from screen readers, in ink on kraft: not a black band.
+- **21. Thin kraft crop marks sit inside the corners of the "Already on the
+  road" photo,** like the frame round the Home map. They do not move.
+- **22. A small red dot on the Delivery tab (phone tab bar and desktop menu)
+  means one of your deliveries is waiting on you:** you still have to
+  accept, or, as the carrier, type the pickup or delivery code
+  (`waitingOnYou` in delivery.js). Screen readers hear "needs you".
+  Why: red is the "needs attention" colour, and the dot saves opening Delivery
+  to check.
+- **23. "Where your money goes" shows the four steps in their real order**
+  (money held, pickup code, delivery code, carrier paid) as ink line drawings
+  joined by dashed arrows, with one red dot for the money held and a line
+  underneath about both people rating the trip. It says payments are
+  simulated.
