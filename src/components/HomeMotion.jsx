@@ -113,11 +113,72 @@ export function CodeStickers({ codes }) {
   return (
     <span ref={ref} aria-hidden="true" className={`code-stickers inline-flex flex-wrap items-center gap-2 align-middle sm:ml-4 ${seen ? 'is-seen' : ''}`}>
       {codes.map((code, index) => (
-        <span key={code} className="code-sticker rounded-control bg-brand px-2.5 py-1 font-mono text-lg font-semibold leading-none text-surface sm:text-2xl"
-          style={{ '--tilt': `${tilts[index % tilts.length]}deg`, '--n': index }}>
-          {code}
-        </span>
+        <Sticker key={code} code={code} tilt={tilts[index % tilts.length]} n={index} />
       ))}
+    </span>
+  )
+}
+
+// Idea 35 (from Lusion's objects you knock around): a tag can be grabbed and
+// flicked. It follows the pointer, leans with the speed it is thrown, then
+// springs back to its place. Plain JavaScript, a frame at a time; it writes
+// the transform straight to the element so React does not redraw. With
+// reduced motion the tags stay put.
+function Sticker({ code, tilt, n }) {
+  const ref = useRef(null)
+  const reduced = useReducedMotion()
+  useEffect(() => {
+    const tag = ref.current
+    if (!tag || reduced) return
+    let x = 0, y = 0, vx = 0, vy = 0, frame = 0, grab = null, last = null
+    const paint = () => {
+      const lean = Math.max(-25, Math.min(25, vx * 1.5))
+      tag.style.transform = x || y || lean ? `translate(${x}px, ${y}px) rotate(${lean}deg)` : ''
+    }
+    const spring = () => {
+      vx = (vx - x * 0.08) * 0.82
+      vy = (vy - y * 0.08) * 0.82
+      x += vx
+      y += vy
+      if (Math.abs(x) + Math.abs(y) + Math.abs(vx) + Math.abs(vy) < 0.2) { x = y = vx = vy = 0 }
+      paint()
+      if (x || y) frame = requestAnimationFrame(spring)
+    }
+    const down = (e) => {
+      cancelAnimationFrame(frame)
+      tag.setPointerCapture(e.pointerId)
+      grab = { x: e.clientX - x, y: e.clientY - y }
+      last = e
+    }
+    const move = (e) => {
+      if (!grab) return
+      vx = e.clientX - last.clientX
+      vy = e.clientY - last.clientY
+      last = e
+      x = e.clientX - grab.x
+      y = e.clientY - grab.y
+      paint()
+    }
+    const up = () => {
+      grab = null
+      frame = requestAnimationFrame(spring)
+    }
+    tag.addEventListener('pointerdown', down)
+    tag.addEventListener('pointermove', move)
+    tag.addEventListener('pointerup', up)
+    tag.addEventListener('pointercancel', up)
+    return () => {
+      cancelAnimationFrame(frame)
+      tag.removeEventListener('pointerdown', down)
+      tag.removeEventListener('pointermove', move)
+      tag.removeEventListener('pointerup', up)
+      tag.removeEventListener('pointercancel', up)
+    }
+  }, [reduced])
+  return (
+    <span ref={ref} className="code-sticker flick-tag rounded-control bg-brand px-2.5 py-1 font-mono text-lg font-semibold leading-none text-surface sm:text-2xl"
+      style={{ '--tilt': `${tilt}deg`, '--n': n }}>
+      {code}
     </span>
   )
 }

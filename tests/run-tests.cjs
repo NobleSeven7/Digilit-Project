@@ -414,7 +414,7 @@ async function main() {
     return `Same city: button off and "${sameNote}"; Lahore to Karachi opened the Send page on ${from} to ${to}, as a sender`
   })
 
-  await runTest(page, 18, 'Home: the map and link follow the route finder', 'A reversed route and one without Islamabad each move the map and link; two quick changes leave the last one', async () => {
+  await runTest(page, 18, 'Home: the map and link follow the route finder', 'A reversed route and one without Islamabad each move the map and link; two quick changes leave the last one; tapping a city on the map picks it', async () => {
     await page.goto(APP_URL + '#/home')
     const shown = () => page.evaluate(() => ({
       map: document.querySelector('[data-testid="hero-map"]').dataset.route,
@@ -439,13 +439,19 @@ async function main() {
     })
     s = await shown()
     check(s.map === 'MUX-PEW' && s.link === '#/sender/MUX-PEW' && s.roads === 1, `After two quick changes: ${JSON.stringify(s)}`)
+    // Idea 26: tapping a city on the map makes it the "To" city
+    await page.click('[data-testid="map-city-KHI"]')
+    s = await shown()
+    const pickedTo = await page.inputValue('[data-testid="picker-to"]')
+    check(s.map === 'MUX-KHI' && pickedTo === 'Karachi', `Tapping Karachi on the map shows ${JSON.stringify(s)}, To is ${pickedTo}`)
+    await page.click('[data-testid="map-city-PEW"]')
     await page.click('[data-testid="picker-go"]')
     await page.waitForSelector('#origin')
     const from = await page.inputValue('#origin')
     const to = await page.inputValue('#destination')
     check(from === 'Multan' && to === 'Peshawar', `Find a carrier opened the Send page on ${from} to ${to}`)
     await shot('test-18-home-route-follows.png')
-    return `Map and link showed LHE-ISB, then MUX-UET, then MUX-PEW after two quick changes; Send page opened on ${from} to ${to}`
+    return `Map and link showed LHE-ISB, then MUX-UET, then MUX-PEW after two quick changes, MUX-KHI after tapping Karachi on the map; Send page opened on ${from} to ${to}`
   })
 
   await runTest(page, 19, 'Sender and carrier message each other', 'Both see the messages; another person cannot', async () => {

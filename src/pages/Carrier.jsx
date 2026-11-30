@@ -1,6 +1,7 @@
 // Carrier page: post a journey with spare capacity, and see which parcels
 // fit a journey (the carrier's side of matching).
 import { useEffect, useRef, useState } from 'react'
+import { useExit } from '../lib/motion.js'
 import { CITIES, VEHICLES, VEHICLE_TYPES, STATUS, DELIVERY, PERISHABLE_MAX_TRIP_HOURS } from '../data/constants.js'
 import { findMatches, evaluateCarrier, isAvailable, withSpaceLeft } from '../lib/matching.js'
 import { calculatePrice } from '../lib/pricing.js'
@@ -29,8 +30,10 @@ const FIELD_NAMES = { route: 'From and To', departure: 'the departure time', spa
 // The message under a field that needs fixing (nothing when it is fine).
 // Same look and behaviour as the Send page.
 function FieldError({ error, field }) {
-  if (error?.field !== field) return null
-  return <p id={`${field}-error`} className="fade-in-quick mt-1 font-bold text-fail">{error.text}</p>
+  const [shown, leaving] = useExit(error?.field === field ? error : null)
+  if (!shown) return null
+  if (leaving) return <p aria-hidden="true" className="leave-fade mt-1 font-bold text-fail">{shown.text}</p>
+  return <p id={`${field}-error`} className="fade-in-quick mt-1 font-bold text-fail">{shown.text}</p>
 }
 
 // The carrier's side of matching. For one journey it shows:

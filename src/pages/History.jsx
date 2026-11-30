@@ -111,12 +111,15 @@ export default function History({ state, profile }) {
           </div>
         ) : (
           <ul className="mt-3 grid gap-3 sm:grid-cols-2">
-            {mine.map(({ d, s, j }) => {
+            {mine.map(({ d, s, j }, index) => {
               const other = isSender ? j.carrierName : s.senderName
               const given = ratingBy(ratings, d.id, profile.role)
               const canRate = d.status === DELIVERY.DELIVERED && !given
               return (
-                <li key={d.id}>
+                // Idea 31: the rows come in 50ms apart, like the Matches wave
+                // (only the first 8 wait, so a long list is never slow).
+                <li key={d.id} className="enter-rise"
+                  style={{ '--delay': `${Math.min(index, 7) * 50}ms`, '--rise': '6px', '--duration': '220ms' }}>
                   <a href={`#/delivery/${d.id}`} className="card card-link block h-full text-ink no-underline"
                     data-testid="history-item">
                     <RouteCodes origin={s.origin} destination={s.destination} size="sm" />

@@ -1869,3 +1869,57 @@ the recorded websites").
   in huge letters cut off at the bottom (20), and a red dot on the Delivery
   tab when a delivery is waiting on you (22, `waitingOnYou` in delivery.js,
   with unit tests).
+
+## Stage 70: tap a city on the map, carrier faces (29 Nov 2026)
+
+Ideas 26 and 27 from the Dialedweb recording (site 9), both approved by Ahmad.
+
+- **Map (26):** tap any city on the Home map to make it the "To" city. The
+  finder and the road on the map update together. With a mouse, pointing at
+  a city first shows a small tag with its code, name and road time
+  ("About 6.5 hours · tap to send here"). `roadTime` moved to format.js so the
+  map and Home share it.
+- **Carrier faces (27):** beside "Post a journey" at the bottom of Home, a row
+  of overlapping initial circles for the carriers who have posted trips, with
+  "+N" and "N carriers have posted trips". Hidden when there are none.
+- **Checked:** `check:design` passes, 30 unit tests, 25 of 25 browser tests
+  (test 18 now taps Karachi on the map). Screenshots in
+  `/mnt/project-files/site-ideas-build/26-27/`.
+
+## Stage 71: motion tips and a flip (30 Nov 2026)
+
+Ideas 28 to 33 from two videos Ahmad sent (a "10 design tips" motion video,
+Site 10, and a roundup of website effects, Site 11). All listed in DESIGN.md.
+
+- **Map (28):** the bus rolls back a few units before it drives a new road
+  (`windUp` in HeroMap.jsx gives the direction).
+- **Exits (29):** `useExit` in motion.js keeps a field error, the AI card or
+  the Delivery message on screen for 150ms more so it fades out.
+- **Delivery (30):** a new step card's lines settle 40ms apart after it.
+- **History (31):** rows cascade in 50ms apart.
+- **Home photo (32):** opens from a strip as it scrolls into view. The band
+  had to change from overflow-hidden to overflow-clip: a hidden one is its
+  own scroll box, so the view timeline never moved.
+- **Pass (33):** on Delivery the code stub starts as an ink cover and flips
+  to the code when tapped. Tests still read the code (it is in the page,
+  only face down).
+- **Checked:** `check:design` passes, 30 unit tests, 25 of 25 browser tests.
+  Clips (slowed to a third) and stills in
+  `/mnt/project-files/site-ideas-build/28-33/`.
+
+## Stage 72: lighter versions of the Site 11 effects (30 Nov 2026)
+
+Ideas 34 to 37, asked for as "what more can we do" with the effects
+roundup video. None needs a 3D library.
+
+- **Home photo (34):** a lens shows the real photo through the halftone
+  print (CSS mask at the pointer; new import of photo-daewoo-terminal.webp,
+  which was in the assets but unused).
+- **Routes heading (35):** the city tags are a new `Sticker` in
+  HomeMotion.jsx with a small spring.
+- **Delivery (36):** `ParcelPass` takes `torn`; Delivery keeps the used step
+  on screen 900ms with `useExit` so the stub can fall.
+- **Home map (37):** `HeroMap` takes `trips` (open journeys from
+  `isAvailable`), one looping bus each.
+- **Checked:** `check:design` passes, 30 unit tests, 25 of 25 browser tests.
+  Stills and clips in `/mnt/project-files/site-ideas-build/34-37/`.

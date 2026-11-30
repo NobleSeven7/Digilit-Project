@@ -2,10 +2,10 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { BASE_FEE, FEE_PER_KG, COURIER_FEE, CITIES, CITY_CODES, PROHIBITED, MAX_CODE_TRIES, tripHours } from '../data/constants.js'
 import { calculatePrice, savingPercent } from '../lib/pricing.js'
-import { formatPKR } from '../lib/format.js'
+import { formatPKR, roadTime } from '../lib/format.js'
 import { ArrowRightIcon, CheckIcon, ChevronDownIcon } from '../components/Icons.jsx'
 import RouteCodes from '../components/RouteCodes.jsx'
-import { findMatches } from '../lib/matching.js'
+import { findMatches, isAvailable } from '../lib/matching.js'
 import ParcelPass from '../components/ParcelPass.jsx'
 import { createSampleData } from '../data/sampleData.js'
 import HeroMap from '../components/HeroMap.jsx'
@@ -21,6 +21,7 @@ import DataToggle from '../dev/DataToggle.jsx'
 // printed as a halftone in label black on kraft (light) and the reverse (dark).
 import terminalPrintLight from '../assets/home/photo-daewoo-terminal-halftone-light.png'
 import terminalPrintDark from '../assets/home/photo-daewoo-terminal-halftone-dark.png'
+import terminalPhoto from '../assets/home/photo-daewoo-terminal.webp'
 
 // The demo case from the proposal.
 const DEMO_KG = 5
@@ -59,13 +60,6 @@ const ROUTES = CITIES.filter((city) => city !== HUB).map((to) => ({
   from: HUB, to, fromCode: CITY_CODES[HUB], toCode: CITY_CODES[to], hours: tripHours(HUB, to),
 }))
 
-// Road time in plain words: "about 30 minutes", "about 4.5 hours". The times
-// are approximate (see tripHours in constants.js). Unknown (a pair missing
-// from the table gives 0) means no time is shown at all.
-function roadTime(hours) {
-  if (!(hours > 0)) return null
-  return hours < 1 ? `about ${Math.round(hours * 60)} minutes` : `about ${hours} hours`
-}
 
 // Small counts as words ("seven"), larger ones as digits.
 const WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten']
@@ -528,15 +522,36 @@ function PhotoCredit({ author, licence, licenceUrl, source, className = '', tone
 function PhotoBand() {
   const moving = useRef(null)
   useParallax(moving)
+  // Idea 34 (from the Lando Norris site): with a mouse, a round lens follows
+  // the pointer and shows the real photo through the halftone print. The
+  // position goes straight into CSS variables (no React redraw); the colour
+  // photo stays hidden until the lens is in use. Touch and reduced motion
+  // keep the plain print.
+  const lens = (e) => {
+    const box = moving.current
+    if (!box || e.pointerType !== 'mouse' || prefersReducedMotion()) return
+    const r = box.getBoundingClientRect()
+    box.style.setProperty('--lx', `${e.clientX - r.left}px`)
+    box.style.setProperty('--ly', `${e.clientY - r.top}px`)
+    box.dataset.lens = 'on'
+  }
+  const lensOff = () => { if (moving.current) delete moving.current.dataset.lens }
   return (
-    <section className="hidden overflow-hidden rounded-surface bg-brand text-white sm:grid lg:grid-cols-2" data-testid="photo-terminal">
-      <div className="relative aspect-[4/3] overflow-hidden lg:aspect-auto">
-        <div ref={moving} className="absolute inset-0 will-change-transform">
+    <section className="hidden overflow-clip rounded-surface bg-brand text-white sm:grid lg:grid-cols-2" data-testid="photo-terminal">
+      {/* Idea 32: the photo opens from a narrow strip to full width as it
+          scrolls into view (.photo-open in src/index.css). The band clips with
+          overflow-clip, not -hidden: a hidden one would count as its own
+          scroll box and the reveal would never run. */}
+      <div className="photo-open relative aspect-[4/3] overflow-hidden lg:aspect-auto">
+        <div ref={moving} className="photo-lens absolute inset-0 will-change-transform" onPointerMove={lens} onPointerLeave={lensOff}>
+          <img src={terminalPhoto} width="1280" height="960" loading="lazy" alt="" aria-hidden="true"
+            className="lens-photo absolute inset-0 size-full object-cover" />
           {[[terminalPrintLight, 'shot-light'], [terminalPrintDark, 'shot-dark']].map(([src, theme]) => (
             <FadeInPhoto key={theme} src={src} width="1280" height="960" loading="lazy"
               alt="Travellers carrying bags outside the Daewoo Express bus terminal in Bahawalpur"
-              className={`${theme} size-full object-cover`} />
+              className={`${theme} relative size-full object-cover`} />
           ))}
+          <span aria-hidden="true" className="lens-ring pointer-events-none absolute rounded-full" />
         </div>
         {/* Idea 21: crop marks inside the corners, like the frame round the
             Home map. They stay still while the photo moves. */}
@@ -583,6 +598,35 @@ function CostBand() {
           note={`${keepTogether(formatPKR(BASE_FEE))} base + ${keepTogether(formatPKR(FEE_PER_KG))} × ${DEMO_KG}\u00a0kg`} />
       </ul>
     </section>
+  )
+}
+
+// Idea 27: round initials of the carriers who have posted trips, and how
+// many there are. Counted from the journeys the app can see (the demo data
+// in the demo, real accounts on the live site); with none, nothing shows.
+// Initials, never photos; at most six circles, then "+N".
+const initials = (name) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('')
+function Carriers({ journeys }) {
+  const names = [...new Set(journeys.map((j) => j.carrierName).filter(Boolean))]
+  if (names.length === 0) return null
+  const shown = names.slice(0, 6)
+  const more = names.length - shown.length
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2" data-testid="carrier-stack">
+      <span className="flex" aria-hidden="true">
+        {shown.map((name, i) => (
+          <span key={name} className={`grid size-10 place-items-center rounded-full border-2 border-ink bg-surface font-mono text-[0.8rem] font-semibold text-ink ${i ? '-ml-1.5' : ''}`}>
+            {initials(name)}
+          </span>
+        ))}
+        {more > 0 && (
+          <span className="-ml-1.5 grid size-10 place-items-center rounded-full border-2 border-ink bg-ink font-mono text-[0.8rem] font-semibold text-paper">+{more}</span>
+        )}
+      </span>
+      <span className="font-bold">
+        {names.length === 1 ? '1 carrier has' : `${names.length} carriers have`} posted trips
+      </span>
+    </div>
   )
 }
 
@@ -718,7 +762,7 @@ function introSeen() {
   try { return sessionStorage.getItem(INTRO_KEY) === '1' } catch { return false }
 }
 
-export default function Home({ profile, setProfile }) {
+export default function Home({ state, profile, setProfile }) {
   // The trust facts and routes come from here, so the break-ui toggle (dev
   // only) can swap in worst-case data at this one point.
   const dataMode = import.meta.env.DEV ? new URLSearchParams(window.location.search).get('data') : null
@@ -776,7 +820,9 @@ export default function Home({ profile, setProfile }) {
           </p>
         </div>
 
-        <HeroMap from={route.from} to={route.to} changed={route.changed} />
+        <HeroMap from={route.from} to={route.to} changed={route.changed}
+          trips={(state?.journeys ?? []).filter((j) => isAvailable(j))}
+          onPick={(city) => city !== route.from && city !== route.to && chooseRoute(route.from, city)} />
       </div>
       </section>
       <TrustStrip items={trust} />
@@ -838,15 +884,17 @@ export default function Home({ profile, setProfile }) {
       </section>
 
       {/* Closing: the same two choices again, as a two-colour split: label
-          black for senders, kraft for carriers. One line and one button each. */}
+          black for senders, kraft for carriers. One line and one button each; the
+          halves share rows so both buttons line up. */}
       <section className="grid overflow-hidden rounded-surface sm:grid-cols-2" data-testid="closing-split">
-        <div className="flex flex-col items-start justify-between gap-7 bg-brand px-5 py-10 text-white sm:px-10 sm:py-14">
+        <div className="flex flex-col items-start gap-7 sm:row-span-3 sm:grid sm:grid-rows-subgrid sm:justify-items-start bg-brand px-5 py-10 text-white sm:px-10 sm:py-14">
           <h2 className="text-3xl font-bold sm:text-4xl">Sending something? Put it on a trip that is already going.</h2>
           <a href="#/sender" className="btn btn-secondary" onClick={become('sender')}>Post a parcel</a>
         </div>
-        <div className="flex flex-col items-start justify-between gap-7 bg-sunk px-5 py-10 text-ink sm:px-10 sm:py-14">
+        <div className="flex flex-col items-start gap-7 sm:row-span-3 sm:grid sm:grid-rows-subgrid sm:justify-items-start bg-sunk px-5 py-10 text-ink sm:px-10 sm:py-14">
           <h2 className="text-3xl font-bold sm:text-4xl">Travelling anyway? Earn from the space you have.</h2>
           <a href="#/carrier" className="btn btn-primary" onClick={become('carrier')}>Post a journey</a>
+          <Carriers journeys={state?.journeys ?? []} />
         </div>
       </section>
       <PinnedFinder from={route.from} to={route.to} onGo={become('sender')} />

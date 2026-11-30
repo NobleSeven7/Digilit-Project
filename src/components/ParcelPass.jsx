@@ -2,6 +2,8 @@
 // or luggage tag. The green top half says which parcel and trip it is; the
 // bottom half, below a tear line, holds the 4-digit code.
 // In this demo the pass is shown on screen; a live service would send it by SMS.
+import { useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { formatDateTime } from '../lib/format.js'
 import RouteCodes from './RouteCodes.jsx'
 
@@ -24,9 +26,37 @@ function Field({ label, value }) {
 // something when pressed should answer a press.
 //
 // kind: "Pickup" or "Delivery". codeTestId keeps the tests' hook on the code.
-export default function ParcelPass({ kind, code, shipment, journey, codeTestId, note = 'Would arrive by SMS' }) {
+// flip (idea 33): the code starts face down, an ink cover saying "Tap to show
+// the code". Tapping flips the stub over to the code, so it is not on show in
+// a busy terminal until it is needed. Only the stub turns; the ticket stays.
+// torn (idea 36): the code has been used, so the stub tears off along the
+// dashed line and falls away, and a note takes its place.
+export default function ParcelPass({ kind, code, shipment, journey, codeTestId, note = 'Would arrive by SMS', flip = false, torn = false }) {
+  const [shown, setShown] = useState(!flip)
+  const codeFace = useRef(null)
+  // The cover goes inert once flipped, so focus moves to the code itself.
+  const show = () => {
+    flushSync(() => setShown(true))
+    codeFace.current?.focus()
+  }
+  const codeAndNote = (
+    <>
+      <div>
+        <p className="text-sm leading-tight tracking-[0.01em] text-muted">{kind} code</p>
+        {/* Digits are spaced so the code can be read out one by one, and
+            all the same width (IBM Plex Mono), so codes line up and do not shift. */}
+        <p className="mt-1 font-mono text-[min(3rem,22cqi)] font-semibold leading-none tracking-[0.12em]" data-testid={codeTestId}>
+          {code}
+        </p>
+      </div>
+      {/* Starts at zero width (flex-basis 0, min-w-0) and grows into the room
+          beside the code, so it only moves under the code when the code
+          itself fills the row (very large text). */}
+      <p className="min-w-0 max-w-[8rem] flex-[1_1_0%] text-right text-xs leading-snug tracking-[0.01em] text-muted">{note}</p>
+    </>
+  )
   return (
-    <div className="pass w-full max-w-sm text-ink" data-testid="parcel-pass">
+    <div className="pass relative w-full max-w-sm text-ink" data-testid="parcel-pass">
       {/* Top: the trip */}
       <div className="pass-top rounded-t-surface bg-brand p-5 text-white">
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 text-sm">
@@ -45,21 +75,26 @@ export default function ParcelPass({ kind, code, shipment, journey, codeTestId, 
       </div>
       {/* Bottom: the code, below a tear line between the two notches */}
       {/* flex-wrap: with very large text the note moves under the code */}
-      <div className="pass-bottom relative flex flex-wrap items-end justify-between gap-4 rounded-b-surface border border-t-0 border-line bg-surface p-5">
+      <div className={`pass-bottom ${torn ? 'stub-tear' : ''} relative flex flex-wrap items-end justify-between gap-4 rounded-b-surface border border-t-0 border-line bg-surface p-5`}>
         <span aria-hidden="true" className="absolute inset-x-5 top-0 border-t-2 border-dashed border-line" />
-        <div>
-          <p className="text-sm leading-tight tracking-[0.01em] text-muted">{kind} code</p>
-          {/* Digits are spaced so the code can be read out one by one, and
-              all the same width (IBM Plex Mono), so codes line up and do not shift. */}
-          <p className="mt-1 font-mono text-[min(3rem,22cqi)] font-semibold leading-none tracking-[0.12em]" data-testid={codeTestId}>
-            {code}
-          </p>
-        </div>
-        {/* Starts at zero width (flex-basis 0, min-w-0) and grows into the room
-            beside the code, so it only moves under the code when the code
-            itself fills the row (very large text). */}
-        <p className="min-w-0 max-w-[8rem] flex-[1_1_0%] text-right text-xs leading-snug tracking-[0.01em] text-muted">{note}</p>
+        {flip ? (
+          <div className="code-flip grid w-full" data-shown={shown || undefined}>
+            <div className="code-face code-front" inert={shown}>
+              <button type="button" className="btn btn-primary size-full" data-testid={`show-${codeTestId}`} onClick={show}>
+                Tap to show the {kind.toLowerCase()} code
+              </button>
+            </div>
+            <div ref={codeFace} tabIndex={-1} className="code-face code-back flex flex-wrap items-end justify-between gap-4 outline-none" inert={!shown}>
+              {codeAndNote}
+            </div>
+          </div>
+        ) : codeAndNote}
       </div>
+      {torn && (
+        <p className="stub-tear-note absolute inset-x-0 bottom-0 px-5 pb-6 font-mono text-sm font-semibold text-muted">
+          {kind} confirmed. Stub used.
+        </p>
+      )}
     </div>
   )
 }

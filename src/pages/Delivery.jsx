@@ -9,7 +9,7 @@ import { formatPKR, formatDateTime, formatShort, pickerLabels, isolate, buttonNa
 import { codeOf } from '../components/RouteCodes.jsx'
 import { anotherCarrierFits, isAvailable, withSpaceLeft } from '../lib/matching.js'
 import { calculateSaving } from '../lib/pricing.js'
-import { shake } from '../lib/motion.js'
+import { shake, useExit } from '../lib/motion.js'
 import PageHeader from '../components/PageHeader.jsx'
 import RouteLine from '../components/RouteLine.jsx'
 import StatusBadge from '../components/StatusBadge.jsx'
@@ -192,14 +192,14 @@ function CarrierOnly({ carrierName, setProfile }) {
 // side and the carrier: the sender sees it (and, for delivery, passes it on to
 // the receiver), and the carrier must hear it at the handover and type it in.
 // So the carrier never sees the code on their own screen.
-function CodeStep({ kind, code, codeTestId, formId, buttonText, onSubmit, shipment, journey, isSender, isCarrier, setProfile }) {
+function CodeStep({ kind, code, codeTestId, formId, buttonText, onSubmit, shipment, journey, isSender, isCarrier, setProfile, torn = false }) {
   const sender = shipment.senderName
   const carrier = journey.carrierName
   return (
     <>
       {isSender && (
         <div className="mt-4">
-          <ParcelPass kind={kind} code={code} codeTestId={codeTestId} shipment={shipment} journey={journey} />
+          <ParcelPass kind={kind} code={code} codeTestId={codeTestId} shipment={shipment} journey={journey} flip torn={torn} />
         </div>
       )}
       {isCarrier ? (
@@ -232,6 +232,7 @@ function CodeStep({ kind, code, codeTestId, formId, buttonText, onSubmit, shipme
 export default function Delivery({ state, save, id, profile, setProfile, reload }) {
   // Message shown after an action, e.g. "Wrong code".
   const [message, setMessage] = useState(null) // { ok: true/false, text }
+  const [shownMessage, messageLeaving] = useExit(message)
   // "Report a problem" opens a short form first: nothing is frozen until the
   // reason is chosen and confirmed.
   // The form belongs to one delivery (its id), so it never carries over when
@@ -273,8 +274,18 @@ export default function Delivery({ state, save, id, profile, setProfile, reload 
   const [opened, setOpened] = useState(() => snapshot(delivery))
   if (delivery && opened.id !== delivery.id) setOpened(snapshot(delivery))
   const sameDelivery = delivery && opened.id === delivery.id
-  const rise = sameDelivery && delivery.status !== opened.status ? 'enter-rise' : ''
+  const rise = sameDelivery && delivery.status !== opened.status ? 'enter-rise follow-through' : ''
   const justAccepted = (who) => sameDelivery && delivery[`${who}Accepted`] && !opened[`${who}Accepted`]
+
+  // Idea 36: when the sender's pass has been used (the carrier confirmed the
+  // pickup or delivery code while the sender's page is open), its code stub
+  // tears off along the dashed line before the next step comes in. useExit
+  // keeps the old step on screen 900ms for that; reduced motion skips it.
+  const senderHere = delivery && profile.role === 'sender' && shipmentOf(delivery)?.senderName === profile.name
+  const [pickupPassId, pickupPassLeaving] = useExit(senderHere && delivery.status === DELIVERY.AWAITING_PICKUP ? delivery.id : null, 900)
+  const [deliveryPassId, deliveryPassLeaving] = useExit(senderHere && delivery.status === DELIVERY.IN_TRANSIT ? delivery.id : null, 900)
+  const tornPickup = senderHere && pickupPassLeaving && pickupPassId === delivery.id && delivery.status === DELIVERY.IN_TRANSIT
+  const tornDelivery = senderHere && deliveryPassLeaving && deliveryPassId === delivery.id && delivery.status === DELIVERY.DELIVERED
 
   if (!delivery) {
     return (
@@ -677,18 +688,19 @@ export default function Delivery({ state, save, id, profile, setProfile, reload 
               live={STILL_MOVING.includes(delivery.status)} />
           </section>
 
-          {/* Result of the last action */}
-          {message && (
-            <p role="alert" data-testid="delivery-message" key={message.text}
-              className={`rounded-control px-4 py-3 font-bold fade-in-quick ${message.booked ? 'flex items-center gap-3' : ''} ${
-                message.ok ? 'bg-brand-tint text-brand-ink' : 'bg-fail-tint text-fail'}`}>
+          {/* Result of the last action. It fades out quickly when cleared (idea 29). */}
+          {shownMessage && (
+            <p role={messageLeaving ? undefined : 'alert'} data-testid={messageLeaving ? undefined : 'delivery-message'}
+              aria-hidden={messageLeaving || undefined} key={shownMessage.text}
+              className={`rounded-control px-4 py-3 font-bold ${messageLeaving ? 'leave-fade' : 'fade-in-quick'} ${shownMessage.booked ? 'flex items-center gap-3' : ''} ${
+                shownMessage.ok ? 'bg-brand-tint text-brand-ink' : 'bg-fail-tint text-fail'}`}>
               {/* Booked: the message appears quickly (150ms) so it does not hold
                   the tick back; the tick grows in, its check draws, and phones
                   that can vibrate tap twice as the check completes. The pickup
                   card and the tracker's road move at the same moment, so the
                   whole page answers the second "Accept" as one change. */}
-              {message.booked && <SuccessTick animate />}
-              {message.booked ? <span>{message.text}</span> : message.text}
+              {shownMessage.booked && <SuccessTick animate />}
+              {shownMessage.booked ? <span>{shownMessage.text}</span> : shownMessage.text}
             </p>
           )}
 
@@ -749,33 +761,33 @@ export default function Delivery({ state, save, id, profile, setProfile, reload 
           )}
 
           {/* Step 2: pickup code */}
-          {delivery.status === DELIVERY.AWAITING_PICKUP && (
-            <section className={`card ${rise}`} data-testid="step-pickup">
+          {(delivery.status === DELIVERY.AWAITING_PICKUP || tornPickup) && (
+            <section className={`card ${tornPickup ? '' : rise}`} data-testid={tornPickup ? undefined : 'step-pickup'}>
               <h2 className="text-xl font-bold">Pickup</h2>
               <p className="mt-1 text-muted">
                 {isolate(shipment.senderName)} reads the pickup code to {isolate(journey.carrierName)} when handing over the parcel.
               </p>
               <CodeStep kind="Pickup" code={delivery.pickupOtp} codeTestId="pickup-otp" formId="pickup-code"
                 buttonText="Confirm pickup" onSubmit={handlePickup} shipment={shipment} journey={journey}
-                isSender={isSender} isCarrier={isCarrier} setProfile={setProfile} />
+                isSender={isSender} isCarrier={isCarrier} setProfile={setProfile} torn={tornPickup} />
             </section>
           )}
 
           {/* Step 3: delivery code */}
-          {delivery.status === DELIVERY.IN_TRANSIT && (
-            <section className={`card ${rise}`} data-testid="step-delivery">
+          {((delivery.status === DELIVERY.IN_TRANSIT && !tornPickup) || tornDelivery) && (
+            <section className={`card ${tornDelivery ? '' : rise}`} data-testid={tornDelivery ? undefined : 'step-delivery'}>
               <h2 className="text-xl font-bold">Delivery</h2>
               <p className="mt-1 text-muted">
                 {isolate(shipment.senderName)} passes the delivery code to the receiver, who reads it to {isolate(journey.carrierName)} once the parcel arrives safely.
               </p>
               <CodeStep kind="Delivery" code={delivery.deliveryOtp} codeTestId="delivery-otp" formId="delivery-code"
                 buttonText="Confirm delivery" onSubmit={handleDelivery} shipment={shipment} journey={journey}
-                isSender={isSender} isCarrier={isCarrier} setProfile={setProfile} />
+                isSender={isSender} isCarrier={isCarrier} setProfile={setProfile} torn={tornDelivery} />
             </section>
           )}
 
           {/* Finished states */}
-          {delivery.status === DELIVERY.DELIVERED && (
+          {delivery.status === DELIVERY.DELIVERED && !tornDelivery && (
             <section className={`card ${rise} border-brand-ink bg-brand-tint`} data-testid="step-done">
               {/* The tick draws itself only right after the delivery code is
                   confirmed, not every time a finished delivery is opened. */}

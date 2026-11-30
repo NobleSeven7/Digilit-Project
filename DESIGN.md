@@ -385,3 +385,52 @@ sites. He picked them by number; the numbers match that page.
   joined by dashed arrows, with one red dot for the money held and a line
   underneath about both people rating the trip. It says payments are
   simulated.
+- **26. Tapping or clicking a city on the Home map makes it the "To" city.**
+  With a mouse, pointing at a city first shows a square tag with its code
+  (Plex Mono), name and road time from the "From" city. The two end cities do
+  nothing when tapped. The dropdowns stay the keyboard way to choose, and the
+  map, the finder and the link still always show the same route.
+  <!-- 2026-11-29: "26: This is good, let's do this" -->
+- **27. Beside "Post a journey", round initials of the carriers who have
+  posted trips, and a line counting them.** Counted from the journeys the
+  app can see; nothing shows when there are none. Initials, never photos;
+  six circles at most, then "+N".
+  <!-- 2026-11-29: "27: This is also good" -->
+- **28. The map bus winds up before it drives.** On a new route it rolls
+  back 7 units against the road's first direction for 150ms, then drives
+  (motion 9 now takes 1.35s in all). Off with reduced motion.
+  <!-- 2026-11-30: "do all the ones you mentioned" (ideas 28-33) -->
+- **29. Exits are shorter than entrances.** A field error, the AI
+  suggestion card or the Delivery message that goes away fades out in
+  150ms (`useExit` in src/lib/motion.js, `.leave-fade`). While it leaves it
+  is hidden from screen readers and cannot be clicked.
+- **30. Follow-through on a new delivery step.** The step card rises in, and
+  its lines arrive just after it, 40ms apart (`.follow-through`).
+- **31. History rows cascade in** 50ms apart like the Matches wave, only for
+  the first 8 rows.
+- **32. The "Already on the road" photo opens from a strip** down the middle
+  to full width as it scrolls into view (scroll-driven, `.photo-open`), so
+  the crop marks land last. Browsers without scroll-driven animations, and
+  reduced motion, show the whole photo. The band uses overflow-clip, not
+  -hidden, or the reveal never runs.
+- **33. The code stub of the pickup and delivery pass starts face down.** An
+  ink cover says "Tap to show the pickup code"; tapping flips the stub over
+  (300ms) to the code and moves focus to it. Only the stub turns, the
+  ticket and its notches stay. The example pass on Home still shows its code.
+- **34. A lens over the terminal photo.** With a mouse, a 160px ring follows
+  the pointer over "Already on the road" and shows the real colour photo
+  through the halftone print. Touch, keyboard and reduced motion keep the
+  plain print; the colour photo stays hidden until the lens is used.
+  <!-- 2026-11-30: "these are good, implement the rest and open a PR" (ideas 34-37) -->
+- **35. The city tags beside "Routes we cover" can be flicked.** They follow
+  the pointer, lean with the throw and spring back to their place. Reduced
+  motion: they stay put.
+- **36. A used pass tears off.** When the carrier confirms the pickup or
+  delivery code while the sender's page is open, the sender's code stub
+  tears off at the dashed line (500ms, named in `LONG_MOTION_ALLOWED`),
+  "Stub used" appears, and the next step follows 900ms later. Reduced motion
+  goes straight to the next step.
+- **37. Posted trips drive the Home map.** One small, quiet bus per open
+  journey (at most 8) drives its road on a 12-second loop, drawn over the
+  chosen road but under the names and the main bus. Counted from real
+  journeys. Named in `LONG_MOTION_ALLOWED`; reduced motion parks them.
