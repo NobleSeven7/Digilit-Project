@@ -5,7 +5,7 @@ import { calculatePrice, savingPercent } from '../lib/pricing.js'
 import { formatPKR, roadTime } from '../lib/format.js'
 import { ArrowRightIcon, CheckIcon, ChevronDownIcon } from '../components/Icons.jsx'
 import RouteCodes from '../components/RouteCodes.jsx'
-import { findMatches } from '../lib/matching.js'
+import { findMatches, isAvailable } from '../lib/matching.js'
 import ParcelPass from '../components/ParcelPass.jsx'
 import { createSampleData } from '../data/sampleData.js'
 import HeroMap from '../components/HeroMap.jsx'
@@ -21,6 +21,7 @@ import DataToggle from '../dev/DataToggle.jsx'
 // printed as a halftone in label black on kraft (light) and the reverse (dark).
 import terminalPrintLight from '../assets/home/photo-daewoo-terminal-halftone-light.png'
 import terminalPrintDark from '../assets/home/photo-daewoo-terminal-halftone-dark.png'
+import terminalPhoto from '../assets/home/photo-daewoo-terminal.webp'
 
 // The demo case from the proposal.
 const DEMO_KG = 5
@@ -521,6 +522,20 @@ function PhotoCredit({ author, licence, licenceUrl, source, className = '', tone
 function PhotoBand() {
   const moving = useRef(null)
   useParallax(moving)
+  // Idea 34 (from the Lando Norris site): with a mouse, a round lens follows
+  // the pointer and shows the real photo through the halftone print. The
+  // position goes straight into CSS variables (no React redraw); the colour
+  // photo stays hidden until the lens is in use. Touch and reduced motion
+  // keep the plain print.
+  const lens = (e) => {
+    const box = moving.current
+    if (!box || e.pointerType !== 'mouse' || prefersReducedMotion()) return
+    const r = box.getBoundingClientRect()
+    box.style.setProperty('--lx', `${e.clientX - r.left}px`)
+    box.style.setProperty('--ly', `${e.clientY - r.top}px`)
+    box.dataset.lens = 'on'
+  }
+  const lensOff = () => { if (moving.current) delete moving.current.dataset.lens }
   return (
     <section className="hidden overflow-clip rounded-surface bg-brand text-white sm:grid lg:grid-cols-2" data-testid="photo-terminal">
       {/* Idea 32: the photo opens from a narrow strip to full width as it
@@ -528,12 +543,15 @@ function PhotoBand() {
           overflow-clip, not -hidden: a hidden one would count as its own
           scroll box and the reveal would never run. */}
       <div className="photo-open relative aspect-[4/3] overflow-hidden lg:aspect-auto">
-        <div ref={moving} className="absolute inset-0 will-change-transform">
+        <div ref={moving} className="photo-lens absolute inset-0 will-change-transform" onPointerMove={lens} onPointerLeave={lensOff}>
+          <img src={terminalPhoto} width="1280" height="960" loading="lazy" alt="" aria-hidden="true"
+            className="lens-photo absolute inset-0 size-full object-cover" />
           {[[terminalPrintLight, 'shot-light'], [terminalPrintDark, 'shot-dark']].map(([src, theme]) => (
             <FadeInPhoto key={theme} src={src} width="1280" height="960" loading="lazy"
               alt="Travellers carrying bags outside the Daewoo Express bus terminal in Bahawalpur"
-              className={`${theme} size-full object-cover`} />
+              className={`${theme} relative size-full object-cover`} />
           ))}
+          <span aria-hidden="true" className="lens-ring pointer-events-none absolute rounded-full" />
         </div>
         {/* Idea 21: crop marks inside the corners, like the frame round the
             Home map. They stay still while the photo moves. */}
@@ -803,6 +821,7 @@ export default function Home({ state, profile, setProfile }) {
         </div>
 
         <HeroMap from={route.from} to={route.to} changed={route.changed}
+          trips={(state?.journeys ?? []).filter((j) => isAvailable(j))}
           onPick={(city) => city !== route.from && city !== route.to && chooseRoute(route.from, city)} />
       </div>
       </section>

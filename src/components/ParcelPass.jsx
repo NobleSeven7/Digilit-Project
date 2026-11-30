@@ -29,7 +29,9 @@ function Field({ label, value }) {
 // flip (idea 33): the code starts face down, an ink cover saying "Tap to show
 // the code". Tapping flips the stub over to the code, so it is not on show in
 // a busy terminal until it is needed. Only the stub turns; the ticket stays.
-export default function ParcelPass({ kind, code, shipment, journey, codeTestId, note = 'Would arrive by SMS', flip = false }) {
+// torn (idea 36): the code has been used, so the stub tears off along the
+// dashed line and falls away, and a note takes its place.
+export default function ParcelPass({ kind, code, shipment, journey, codeTestId, note = 'Would arrive by SMS', flip = false, torn = false }) {
   const [shown, setShown] = useState(!flip)
   const codeFace = useRef(null)
   // The cover goes inert once flipped, so focus moves to the code itself.
@@ -54,7 +56,7 @@ export default function ParcelPass({ kind, code, shipment, journey, codeTestId, 
     </>
   )
   return (
-    <div className="pass w-full max-w-sm text-ink" data-testid="parcel-pass">
+    <div className="pass relative w-full max-w-sm text-ink" data-testid="parcel-pass">
       {/* Top: the trip */}
       <div className="pass-top rounded-t-surface bg-brand p-5 text-white">
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 text-sm">
@@ -73,7 +75,7 @@ export default function ParcelPass({ kind, code, shipment, journey, codeTestId, 
       </div>
       {/* Bottom: the code, below a tear line between the two notches */}
       {/* flex-wrap: with very large text the note moves under the code */}
-      <div className="pass-bottom relative flex flex-wrap items-end justify-between gap-4 rounded-b-surface border border-t-0 border-line bg-surface p-5">
+      <div className={`pass-bottom ${torn ? 'stub-tear' : ''} relative flex flex-wrap items-end justify-between gap-4 rounded-b-surface border border-t-0 border-line bg-surface p-5`}>
         <span aria-hidden="true" className="absolute inset-x-5 top-0 border-t-2 border-dashed border-line" />
         {flip ? (
           <div className="code-flip grid w-full" data-shown={shown || undefined}>
@@ -88,6 +90,11 @@ export default function ParcelPass({ kind, code, shipment, journey, codeTestId, 
           </div>
         ) : codeAndNote}
       </div>
+      {torn && (
+        <p className="stub-tear-note absolute inset-x-0 bottom-0 px-5 pb-6 font-mono text-sm font-semibold text-muted">
+          {kind} confirmed. Stub used.
+        </p>
+      )}
     </div>
   )
 }

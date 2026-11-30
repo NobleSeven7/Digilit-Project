@@ -574,6 +574,10 @@ h1[tabindex="-1"]:focus { outline: none; }
 
 /* 2. City code tags drop and bounce beside "Routes we cover", one by one. */
 .code-sticker { display: inline-block; rotate: var(--tilt); opacity: 0; translate: 0 -120px; }
+/* Idea 35: the tags can be grabbed and flicked (Sticker in HomeMotion.jsx). */
+.flick-tag { cursor: grab; touch-action: none; user-select: none; }
+.flick-tag:active { cursor: grabbing; }
+@media (prefers-reduced-motion: reduce) { .flick-tag { cursor: auto; touch-action: auto; } }
 .code-stickers.is-seen .code-sticker { animation: drop-sticker 550ms cubic-bezier(.3, 1.6, .5, 1) calc(var(--n) * 120ms) forwards; }
 @keyframes drop-sticker { 60% { opacity: 1; } to { opacity: 1; translate: 0 0; } }
 
@@ -657,6 +661,34 @@ h1[tabindex="-1"]:focus { outline: none; }
   .code-flip > .code-face { transition: none; }
 }
 
+/* Idea 34: a lens follows the mouse over the terminal photo and shows the
+   real photo through a round hole in the halftone print (PhotoBand in
+   Home.jsx sets --lx/--ly and data-lens). */
+.photo-lens .lens-photo, .photo-lens .lens-ring { visibility: hidden; }
+.photo-lens[data-lens] .lens-photo, .photo-lens[data-lens] .lens-ring { visibility: visible; }
+.photo-lens[data-lens] :is(.shot-light, .shot-dark) {
+  -webkit-mask-image: radial-gradient(circle 80px at var(--lx) var(--ly), transparent 97%, #000 100%);
+  mask-image: radial-gradient(circle 80px at var(--lx) var(--ly), transparent 97%, #000 100%);
+}
+.lens-ring {
+  left: var(--lx); top: var(--ly);
+  width: 160px; height: 160px; margin: -80px 0 0 -80px;
+  border: 2px solid var(--color-surface);
+}
+
+/* Idea 36: a used pass. Its code stub tears off at the dashed line, tips
+   and falls away (500ms), and "Stub used" fades in where it was. Only for
+   the sender's open page when the carrier confirms the code (Delivery.jsx). */
+.pass-bottom.stub-tear {
+  transform-origin: 0 0;
+  animation: stub-tear 500ms cubic-bezier(.6, 0, .9, .5) forwards;
+}
+@keyframes stub-tear {
+  30% { transform: rotate(4deg); }
+  to { transform: translateY(70px) rotate(10deg); opacity: 0; }
+}
+.stub-tear-note { animation: enter-fade var(--dur-short) var(--ease-out) 350ms backwards; }
+
 /* Idea 32 (Metalab's clip-path reveal): the "Already on the road" photo
    starts as a strip down the middle and opens to full width as it scrolls
    into view, so its crop marks land on the corners last. Tied to scrolling,
@@ -674,6 +706,23 @@ h1[tabindex="-1"]:focus { outline: none; }
 @keyframes photo-open {
   from { clip-path: inset(0 34% 0 34%); }
   to { clip-path: inset(0 0 0 0); }
+}
+
+/* Idea 37: the posted trips' buses on the Home map drive their roads on a
+   12-second loop, each started at a different point (--d). */
+.map-trip { display: none; }
+@supports (offset-path: path("M0 0")) {
+  .map-trip {
+    display: inline; offset-rotate: 0deg; offset-distance: var(--at);
+    animation: map-trip 12s var(--ease-in-out) var(--d) infinite;
+  }
+}
+@keyframes map-trip {
+  from { offset-distance: 0%; }
+  to { offset-distance: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .map-trip { animation: none; }
 }
 
 /* Idea 21: crop marks inside the corners of the "Already on the road" photo,

@@ -132,6 +132,9 @@ const LONG_MOTION_ALLOWED = {
   '.intro-done .bus-change': 'the bus driving a new route (demo 9)',
   '.lbl-play': 'the headline sliding up line by line (demo 10)',
   '.route-ticker': 'the departure-board ticker (demo 12)',
+  // Ideas from the recorded websites (30 Nov 2026), DESIGN.md > Ideas
+  '.map-trip': 'posted trips driving the map on a loop (idea 37)',
+  '.pass-bottom.stub-tear': 'a used pass stub tearing off (idea 36)',
 }
 {
   const file = path.join(SRC, 'index.css')

@@ -1906,3 +1906,20 @@ Site 10, and a roundup of website effects, Site 11). All listed in DESIGN.md.
 - **Checked:** `check:design` passes, 30 unit tests, 25 of 25 browser tests.
   Clips (slowed to a third) and stills in
   `/mnt/project-files/site-ideas-build/28-33/`.
+
+## Stage 72: lighter versions of the Site 11 effects (30 Nov 2026)
+
+Ideas 34 to 37, asked for as "what more can we do" with the effects
+roundup video. None needs a 3D library.
+
+- **Home photo (34):** a lens shows the real photo through the halftone
+  print (CSS mask at the pointer; new import of photo-daewoo-terminal.webp,
+  which was in the assets but unused).
+- **Routes heading (35):** the city tags are a new `Sticker` in
+  HomeMotion.jsx with a small spring.
+- **Delivery (36):** `ParcelPass` takes `torn`; Delivery keeps the used step
+  on screen 900ms with `useExit` so the stub can fall.
+- **Home map (37):** `HeroMap` takes `trips` (open journeys from
+  `isAvailable`), one looping bus each.
+- **Checked:** `check:design` passes, 30 unit tests, 25 of 25 browser tests.
+  Stills and clips in `/mnt/project-files/site-ideas-build/34-37/`.

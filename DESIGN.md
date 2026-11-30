@@ -417,3 +417,20 @@ sites. He picked them by number; the numbers match that page.
   ink cover says "Tap to show the pickup code"; tapping flips the stub over
   (300ms) to the code and moves focus to it. Only the stub turns, the
   ticket and its notches stay. The example pass on Home still shows its code.
+- **34. A lens over the terminal photo.** With a mouse, a 160px ring follows
+  the pointer over "Already on the road" and shows the real colour photo
+  through the halftone print. Touch, keyboard and reduced motion keep the
+  plain print; the colour photo stays hidden until the lens is used.
+  <!-- 2026-11-30: "these are good, implement the rest and open a PR" (ideas 34-37) -->
+- **35. The city tags beside "Routes we cover" can be flicked.** They follow
+  the pointer, lean with the throw and spring back to their place. Reduced
+  motion: they stay put.
+- **36. A used pass tears off.** When the carrier confirms the pickup or
+  delivery code while the sender's page is open, the sender's code stub
+  tears off at the dashed line (500ms, named in `LONG_MOTION_ALLOWED`),
+  "Stub used" appears, and the next step follows 900ms later. Reduced motion
+  goes straight to the next step.
+- **37. Posted trips drive the Home map.** One small, quiet bus per open
+  journey (at most 8) drives its road on a 12-second loop, drawn over the
+  chosen road but under the names and the main bus. Counted from real
+  journeys. Named in `LONG_MOTION_ALLOWED`; reduced motion parks them.

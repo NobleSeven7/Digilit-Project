@@ -192,14 +192,14 @@ function CarrierOnly({ carrierName, setProfile }) {
 // side and the carrier: the sender sees it (and, for delivery, passes it on to
 // the receiver), and the carrier must hear it at the handover and type it in.
 // So the carrier never sees the code on their own screen.
-function CodeStep({ kind, code, codeTestId, formId, buttonText, onSubmit, shipment, journey, isSender, isCarrier, setProfile }) {
+function CodeStep({ kind, code, codeTestId, formId, buttonText, onSubmit, shipment, journey, isSender, isCarrier, setProfile, torn = false }) {
   const sender = shipment.senderName
   const carrier = journey.carrierName
   return (
     <>
       {isSender && (
         <div className="mt-4">
-          <ParcelPass kind={kind} code={code} codeTestId={codeTestId} shipment={shipment} journey={journey} flip />
+          <ParcelPass kind={kind} code={code} codeTestId={codeTestId} shipment={shipment} journey={journey} flip torn={torn} />
         </div>
       )}
       {isCarrier ? (
@@ -276,6 +276,16 @@ export default function Delivery({ state, save, id, profile, setProfile, reload 
   const sameDelivery = delivery && opened.id === delivery.id
   const rise = sameDelivery && delivery.status !== opened.status ? 'enter-rise follow-through' : ''
   const justAccepted = (who) => sameDelivery && delivery[`${who}Accepted`] && !opened[`${who}Accepted`]
+
+  // Idea 36: when the sender's pass has been used (the carrier confirmed the
+  // pickup or delivery code while the sender's page is open), its code stub
+  // tears off along the dashed line before the next step comes in. useExit
+  // keeps the old step on screen 900ms for that; reduced motion skips it.
+  const senderHere = delivery && profile.role === 'sender' && shipmentOf(delivery)?.senderName === profile.name
+  const [pickupPassId, pickupPassLeaving] = useExit(senderHere && delivery.status === DELIVERY.AWAITING_PICKUP ? delivery.id : null, 900)
+  const [deliveryPassId, deliveryPassLeaving] = useExit(senderHere && delivery.status === DELIVERY.IN_TRANSIT ? delivery.id : null, 900)
+  const tornPickup = senderHere && pickupPassLeaving && pickupPassId === delivery.id && delivery.status === DELIVERY.IN_TRANSIT
+  const tornDelivery = senderHere && deliveryPassLeaving && deliveryPassId === delivery.id && delivery.status === DELIVERY.DELIVERED
 
   if (!delivery) {
     return (
@@ -751,33 +761,33 @@ export default function Delivery({ state, save, id, profile, setProfile, reload 
           )}
 
           {/* Step 2: pickup code */}
-          {delivery.status === DELIVERY.AWAITING_PICKUP && (
-            <section className={`card ${rise}`} data-testid="step-pickup">
+          {(delivery.status === DELIVERY.AWAITING_PICKUP || tornPickup) && (
+            <section className={`card ${tornPickup ? '' : rise}`} data-testid={tornPickup ? undefined : 'step-pickup'}>
               <h2 className="text-xl font-bold">Pickup</h2>
               <p className="mt-1 text-muted">
                 {isolate(shipment.senderName)} reads the pickup code to {isolate(journey.carrierName)} when handing over the parcel.
               </p>
               <CodeStep kind="Pickup" code={delivery.pickupOtp} codeTestId="pickup-otp" formId="pickup-code"
                 buttonText="Confirm pickup" onSubmit={handlePickup} shipment={shipment} journey={journey}
-                isSender={isSender} isCarrier={isCarrier} setProfile={setProfile} />
+                isSender={isSender} isCarrier={isCarrier} setProfile={setProfile} torn={tornPickup} />
             </section>
           )}
 
           {/* Step 3: delivery code */}
-          {delivery.status === DELIVERY.IN_TRANSIT && (
-            <section className={`card ${rise}`} data-testid="step-delivery">
+          {((delivery.status === DELIVERY.IN_TRANSIT && !tornPickup) || tornDelivery) && (
+            <section className={`card ${tornDelivery ? '' : rise}`} data-testid={tornDelivery ? undefined : 'step-delivery'}>
               <h2 className="text-xl font-bold">Delivery</h2>
               <p className="mt-1 text-muted">
                 {isolate(shipment.senderName)} passes the delivery code to the receiver, who reads it to {isolate(journey.carrierName)} once the parcel arrives safely.
               </p>
               <CodeStep kind="Delivery" code={delivery.deliveryOtp} codeTestId="delivery-otp" formId="delivery-code"
                 buttonText="Confirm delivery" onSubmit={handleDelivery} shipment={shipment} journey={journey}
-                isSender={isSender} isCarrier={isCarrier} setProfile={setProfile} />
+                isSender={isSender} isCarrier={isCarrier} setProfile={setProfile} torn={tornDelivery} />
             </section>
           )}
 
           {/* Finished states */}
-          {delivery.status === DELIVERY.DELIVERED && (
+          {delivery.status === DELIVERY.DELIVERED && !tornDelivery && (
             <section className={`card ${rise} border-brand-ink bg-brand-tint`} data-testid="step-done">
               {/* The tick draws itself only right after the delivery code is
                   confirmed, not every time a finished delivery is opened. */}

@@ -146,7 +146,7 @@ function pickTag(city, from) {
   return { x, y, time }
 }
 
-export default function HeroMap({ from, to, changed, onPick }) {
+export default function HeroMap({ from, to, changed, onPick, trips = [] }) {
   const [pointing, setPointing] = useState(null)
   const road = roadBetween(from, to)
   const ends = road ? [from, to] : []
@@ -197,6 +197,25 @@ export default function HeroMap({ from, to, changed, onPick }) {
             fill="none" stroke="var(--color-ink)" strokeWidth="20" strokeLinecap="round" strokeLinejoin="round" />
           <path d={road} className={changed ? '' : 'stop-enter'} style={{ '--i': 6 }}
             fill="none" stroke="var(--color-paper)" strokeWidth="2" strokeDasharray="7 7" opacity="0.8" />
+        </g>
+      )}
+
+      {/* Idea 37 (from the "swarm" site): one small, quiet bus for each trip
+          carriers have posted, driving its road on a loop. Drawn over the
+          chosen road (most trips share it) but under the city names and the
+          main bus. At most 8; spread out along the loop. Reduced motion parks
+          them part way. */}
+      {trips.length > 0 && (
+        <g className="stop-enter" style={{ '--i': 9 }} aria-hidden="true" data-testid="map-trips">
+          {trips.slice(0, 8).map((trip, index) => {
+            const d = roadBetween(trip.origin, trip.destination)
+            if (!d) return null
+            return (
+              <rect key={trip.id} className="map-trip" x="-11" y="-6" width="22" height="12" rx="2"
+                fill="var(--color-surface)" stroke="var(--color-route-3)" strokeWidth="2.5"
+                style={{ offsetPath: `path("${d}")`, '--d': `${-index * 2.3}s`, '--at': `${(index * 37) % 90 + 5}%` }} />
+            )
+          })}
         </g>
       )}
 
