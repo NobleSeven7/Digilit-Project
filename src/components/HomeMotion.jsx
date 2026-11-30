@@ -256,9 +256,14 @@ export function usePageFade(play) {
 // 10. A headline whose lines slide up out of a mask one after another. The
 // words are measured after layout, so each knows which line it landed on
 // (that changes with the screen width).
-export function LineByLine({ text, className = '', play }) {
+// Idea 38: `tail` is a last word on a black label (the chosen city). When it
+// changes, the new word slides up into place (300ms), not the whole intro.
+export function LineByLine({ text, tail, className = '', play }) {
   const ref = useRef(null)
-  const words = text.split(' ')
+  const words = tail ? [...text.split(' '), tail] : text.split(' ')
+  const [shownTail, setShownTail] = useState(tail)
+  const [swapped, setSwapped] = useState(false)
+  if (tail !== shownTail) { setShownTail(tail); setSwapped(true) }
   useLayoutEffect(() => {
     const el = ref.current
     if (!el) return
@@ -275,14 +280,21 @@ export function LineByLine({ text, className = '', play }) {
     mark()
     window.addEventListener('resize', mark)
     return () => window.removeEventListener('resize', mark)
-  }, [text])
+  }, [text, tail])
   return (
     <h1 ref={ref} className={`${className} ${play ? 'lbl-play' : ''}`}>
-      {words.map((word, index) => (
-        <Fragment key={index}>
-          <span className="lbl-mask"><span className="lbl-word">{word}</span></span>{index < words.length - 1 ? ' ' : ''}
-        </Fragment>
-      ))}
+      {words.map((word, index) => {
+        const isTail = tail && index === words.length - 1
+        return (
+          <Fragment key={index}>
+            <span className="lbl-mask">
+              {isTail
+                ? <span key={word} className={`lbl-word lbl-city ${swapped ? 'lbl-swap' : ''}`} data-testid="hero-city">{word}</span>
+                : <span className="lbl-word">{word}</span>}
+            </span>{index < words.length - 1 ? ' ' : ''}
+          </Fragment>
+        )
+      })}
     </h1>
   )
 }

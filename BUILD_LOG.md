@@ -1923,3 +1923,24 @@ roundup video. None needs a 3D library.
   `isAvailable`), one looping bus each.
 - **Checked:** `check:design` passes, 30 unit tests, 25 of 25 browser tests.
   Stills and clips in `/mnt/project-files/site-ideas-build/34-37/`.
+
+## Stage 73: the headline's city and "Leaving from" (30 Nov 2026)
+
+Ideas 38 and 40, from the Dribbble recording. Idea 39 ("Trips posted now")
+was left out.
+
+- **Home hero (38):** `LineByLine` takes a `tail` word, drawn on a black
+  label (`.lbl-city`); a new word slides up (`.lbl-swap`, 300ms).
+  `useRotatingRoute` in Home.jsx moves the route on every 4 seconds until a
+  `pointerdown` or `focusin` inside the hero, and waits while the hero is off
+  screen or the tab is hidden. The route now has a `picked` flag; choosing in
+  the finder or on the map sets it. The desktop headline went from 6.6rem to
+  5.2rem: at 6.6rem it made three lines and pushed "Find a carrier" below the
+  first screen at 1365 × 688 (button bottom 734px, now 593px).
+- **Routes we cover (40):** `routesFrom(city)` builds the list; a new
+  `LeavingFrom` row of eight code buttons (`aria-pressed`) sets it. Hidden
+  with the dev worst-case data, which keeps its own list.
+- **Tests:** new browser test 26 waits for the city to move, checks the map
+  follows, checks it stops after the finder is focused, and picks Lahore.
+- **Checked:** `check:design` passes, 30 unit tests, 26 of 26 browser tests.
+  Stills and clips in `/mnt/project-files/site-ideas-build/38-40/`.

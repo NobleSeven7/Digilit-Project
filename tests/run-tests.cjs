@@ -570,6 +570,33 @@ async function main() {
     return `Manifest "${manifest.name}" (${manifest.icons.length} icons); service worker active for ${scope}`
   })
 
+  await runTest(page, 26, 'Home: the headline city and "Leaving from"', 'The headline city moves on by itself and the map follows, then stops once the finder is used; picking a city redraws the route list from it', async () => {
+    await page.goto(APP_URL + '#/home')
+    const hero = () => page.evaluate(() => ({
+      city: document.querySelector('[data-testid="hero-city"]').textContent,
+      map: document.querySelector('[data-testid="hero-map"]').dataset.route,
+    }))
+    // Idea 38: the city moves on every 4 seconds (a little longer on a first visit)
+    const first = await hero()
+    await page.waitForFunction((c) => document.querySelector('[data-testid="hero-city"]').textContent !== c, first.city, { timeout: 9000 })
+    const moved = await hero()
+    const code = moved.map.split('-')[1]
+    check(moved.map.startsWith('ISB-') && code === { Lahore: 'LHE', Karachi: 'KHI', Peshawar: 'PEW', Faisalabad: 'LYP', Multan: 'MUX', Quetta: 'UET', Rawalpindi: 'RWP' }[moved.city],
+      `After waiting the headline says ${moved.city} and the map shows ${moved.map}`)
+    // Tabbing into the finder stops it for good
+    await page.focus('[data-testid="picker-to"]')
+    const held = await hero()
+    await page.waitForTimeout(5000)
+    const after = await hero()
+    check(after.city === held.city && after.map === held.map, `Still moving after the finder was used: ${held.city} then ${after.city}`)
+    // Idea 40: start "Routes we cover" from Lahore
+    await page.click('[data-testid="leaving-LHE"]')
+    const links = await page.locator('[data-testid="route-link"]').evaluateAll((a) => a.map((x) => x.getAttribute('href')))
+    check(links.length === 7 && links.every((h) => h.startsWith('#/sender/LHE-')) && !links.includes('#/sender/LHE-LHE'), `Routes from Lahore: ${links.join(' ')}`)
+    check(await page.getAttribute('[data-testid="leaving-LHE"]', 'aria-pressed') === 'true', 'Lahore is not shown as chosen')
+    return `Headline moved from ${first.city} to ${moved.city} (map ${moved.map}) and stayed on ${after.city} after the finder was used; Lahore gave ${links.length} routes from LHE`
+  })
+
   await browser.close()
 
   // Print the results table.
