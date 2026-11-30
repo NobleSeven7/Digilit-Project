@@ -434,3 +434,23 @@ sites. He picked them by number; the numbers match that page.
   journey (at most 8) drives its road on a 12-second loop, drawn over the
   chosen road but under the names and the main bus. Counted from real
   journeys. Named in `LONG_MOTION_ALLOWED`; reduced motion parks them.
+- **38. The headline ends on the chosen city, on a black label** ("Send it
+  with someone already going to Lahore"). Until someone presses or tabs into
+  the hero (the finder or the map), the city moves on every 4 seconds from
+  Islamabad, and the finder, the map and the link follow it, so they still
+  always show the same route. It waits while the hero is off screen or the
+  tab is hidden. A new city slides up into the label in 300ms. Reduced
+  motion: no rotating, it names the chosen city. On desktop the headline is
+  5.2rem (was 6.6rem) so it stays on two lines and "Find a carrier" stays on
+  the first screen at 1365 × 688.
+  Why: it shows at once that the service covers many cities, and the map
+  becomes a small live demo of the finder.
+  <!-- 2026-11-30: "alright then do 38, leave 39 and do 40" -->
+- **40. "Leaving from" chooses where "Routes we cover" starts.** A row of
+  the eight city codes (Plex Mono, square, thin ink border, the chosen one
+  filled ink, 44px tall) sits under the line below the heading. Picking one
+  redraws the list, the count, the tags and the scroll road as the seven
+  routes from that city. The departure-board ticker keeps the Islamabad
+  routes.
+  Why: the line already said any two of the eight cities work, but the list
+  only showed Islamabad.

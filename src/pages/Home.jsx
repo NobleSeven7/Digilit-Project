@@ -50,15 +50,70 @@ function TrustStrip({ items }) {
   )
 }
 
-// "Routes we cover": Islamabad to each of the other seven cities, built from
-// the city list and city codes in src/data/constants.js. Any two of the eight
-// cities work the same way. Each row opens the Send page with that route
-// already chosen (#/sender/ISB-KHI; see routeFromAddress in Sender.jsx). A
-// route missing a code opens the Send page on its usual route.
+// "Routes we cover": one city to each of the other seven, built from the
+// city list and city codes in src/data/constants.js. Islamabad first; idea 40
+// lets people pick another starting city. Each row opens the Send page with
+// that route already chosen (#/sender/ISB-KHI; see routeFromAddress in
+// Sender.jsx). A route missing a code opens the Send page on its usual route.
 const HUB = 'Islamabad'
-const ROUTES = CITIES.filter((city) => city !== HUB).map((to) => ({
-  from: HUB, to, fromCode: CITY_CODES[HUB], toCode: CITY_CODES[to], hours: tripHours(HUB, to),
+const routesFrom = (from) => CITIES.filter((city) => city !== from).map((to) => ({
+  from, to, fromCode: CITY_CODES[from], toCode: CITY_CODES[to], hours: tripHours(from, to),
 }))
+const ROUTES = routesFrom(HUB)
+
+// Idea 40 (from Dribbble's row of tabs over its grid): a row of the eight
+// city codes chooses where "Routes we cover" starts from. The chosen one is
+// filled ink, like the tags on the map.
+function LeavingFrom({ value, onChange }) {
+  return (
+    <div role="group" aria-label="Leaving from" className="mt-5 flex flex-wrap items-center gap-2" data-testid="leaving-from">
+      <span className="mr-1 font-bold text-ink" aria-hidden="true">Leaving from</span>
+      {CITIES.map((city) => (
+        <button key={city} type="button" aria-pressed={city === value} aria-label={city} title={city}
+          onClick={() => onChange(city)} data-testid={`leaving-${CITY_CODES[city]}`}
+          className={`min-h-11 min-w-11 rounded-control border-2 border-ink px-2.5 font-mono text-[0.95rem] font-semibold transition-colors
+                      duration-(--dur-press) ease-[var(--ease-out)] ${city === value ? 'bg-ink text-surface' : 'bg-surface text-ink hover:bg-sunk'}`}>
+          {CITY_CODES[city]}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+// Idea 38 (from Dribbble's headline whose last word keeps changing): until
+// someone uses the route finder or the map, the hero shows a new city every
+// few seconds, from Islamabad, and the headline, finder and map all follow.
+// It waits while the hero is off screen or the tab is hidden, and stops for
+// good once someone presses or tabs into the hero (the finder or the map).
+// Off with reduced motion: the headline then names the chosen city.
+const CITY_MS = 4000
+const ROTATION = ROUTES.map((r) => r.to)
+function useRotatingRoute(area, on, firstWait, setRoute) {
+  useEffect(() => {
+    const el = area.current
+    if (!on || !el) return
+    let visible = true
+    const observer = 'IntersectionObserver' in window
+      ? new IntersectionObserver(([entry]) => { visible = entry.isIntersecting }, { threshold: 0.3 })
+      : null
+    observer?.observe(el)
+    const next = () => {
+      if (!visible || document.hidden) return
+      setRoute((r) => (r.picked || r.from !== HUB) ? r
+        : { from: HUB, to: ROTATION[(ROTATION.indexOf(r.to) + 1) % ROTATION.length], changed: true, picked: false })
+    }
+    let interval = 0
+    const start = setTimeout(() => { next(); interval = setInterval(next, CITY_MS) }, firstWait)
+    const stop = () => setRoute((r) => (r.picked ? r : { ...r, picked: true }))
+    el.addEventListener('pointerdown', stop)
+    el.addEventListener('focusin', stop)
+    return () => {
+      clearTimeout(start); clearInterval(interval); observer?.disconnect()
+      el.removeEventListener('pointerdown', stop)
+      el.removeEventListener('focusin', stop)
+    }
+  }, [area, on, firstWait, setRoute])
+}
 
 
 // Small counts as words ("seven"), larger ones as digits.
@@ -768,7 +823,11 @@ export default function Home({ state, profile, setProfile }) {
   const dataMode = import.meta.env.DEV ? new URLSearchParams(window.location.search).get('data') : null
   const fixture = (import.meta.env.DEV && HOME_FIXTURES[dataMode]) || {}
   const trust = fixture.trust ?? TRUST
-  const routes = fixture.routes ?? ROUTES
+  const baseRoutes = fixture.routes ?? ROUTES
+  // Idea 40: where "Routes we cover" starts from. Worst-case data (dev only)
+  // keeps its own list and hides the choice.
+  const [origin, setOrigin] = useState(HUB)
+  const routes = fixture.routes ?? (origin === HUB ? ROUTES : routesFrom(origin))
 
   const [skipIntro] = useState(introSeen)
   // Motion demo 8: the whole page fades in on the first visit.
@@ -776,8 +835,14 @@ export default function Home({ state, profile, setProfile }) {
   // The route chosen in the hero. The map, the fare and the "Find a carrier"
   // link all read these two, so they always show the same cities.
   // A change replaces both at once, so the last change always wins.
-  const [route, setRoute] = useState({ from: HUB, to: 'Lahore', changed: false })
-  const chooseRoute = (from, to) => setRoute({ from, to, changed: true })
+  // `picked` turns true once the person uses the finder or the map, which
+  // stops the rotating city (idea 38).
+  const [route, setRoute] = useState({ from: HUB, to: 'Lahore', changed: false, picked: false })
+  const chooseRoute = (from, to) => setRoute({ from, to, changed: true, picked: true })
+  const hero = useRef(null)
+  const reduced = useReducedMotion()
+  // On the first visit the first change waits for the intro to finish.
+  useRotatingRoute(hero, !route.picked && !reduced, skipIntro ? CITY_MS : CITY_MS + 2500, setRoute)
   useEffect(() => {
     try { sessionStorage.setItem(INTRO_KEY, '1') } catch { /* storage blocked */ }
   }, [])
@@ -794,16 +859,17 @@ export default function Home({ state, profile, setProfile }) {
       {/* Hero: a poster-size headline across the full width, then the route
           finder and the route map side by side, then the trust strip */}
       <div>
-      <section className="pt-2">
+      <section ref={hero} className="pt-2">
         {/* Each size is also capped by the screen width (vw), so with very large
             text "someone" still fits on one line; at normal text sizes the caps
             are above the sizes used, so nothing changes. break-word is a last
             resort for anything still too wide. Desktop: two lines across the
-            page, small enough that "Find a carrier" stays on the first screen. */}
+            page, small enough that "Find a carrier" stays on the first screen
+            (5.2rem since idea 38 ended it on a city: 6.6rem made three lines). */}
         {/* Motion demo 10: the lines slide up one after another (first visit) */}
-        <LineByLine play={!skipIntro} text="Send it with someone already going that way"
+        <LineByLine play={!skipIntro} text="Send it with someone already going to" tail={route.to}
           className="text-balance text-[min(3.6rem,15vw)] font-bold leading-[0.92] tracking-[-0.035em] [overflow-wrap:break-word]
-                     sm:text-[min(5.5rem,12vw)] lg:text-[min(6.6rem,8.6vw)]" />
+                     sm:text-[min(5.5rem,12vw)] lg:text-[min(5.2rem,6.8vw)]" />
       <div className="mt-6 grid items-center gap-8 lg:mt-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start">
         <div>
           <p className="hero-enter max-w-md text-lg text-muted [--d:60ms] sm:leading-normal">
@@ -826,7 +892,7 @@ export default function Home({ state, profile, setProfile }) {
       </div>
       </section>
       <TrustStrip items={trust} />
-      {routes.length > 0 && <div className="mt-8"><RouteTicker items={tickerItems(routes)} /></div>}
+      {baseRoutes.length > 0 && <div className="mt-8"><RouteTicker items={tickerItems(baseRoutes)} /></div>}
       </div>
 
       {/* How it works: numbered steps, each beside the real screen */}
@@ -853,6 +919,7 @@ export default function Home({ state, profile, setProfile }) {
             From {routes[0].from} to {routes.length === 1 ? 'one other city' : `the ${inWords(routes.length)} other cities`}.
             {' '}Any two of the {inWords(CITIES.length)} work the same way.
           </p>
+          {!fixture.routes && <LeavingFrom value={origin} onChange={setOrigin} />}
           <ScrollRoad fromCode={routes[0].fromCode || routes[0].from} toCode={routes[routes.length - 1].toCode || routes[routes.length - 1].to} />
           <RouteList routes={routes} onChoose={become('sender')} />
         </section>

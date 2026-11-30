@@ -740,6 +740,9 @@ h1[tabindex="-1"]:focus { outline: none; }
 .lbl-mask { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: .25em; margin-bottom: -.25em; }
 .lbl-word { display: inline-block; }
 .lbl-play .lbl-word { animation: line-up 700ms var(--ease-out) calc(var(--line, 0) * 130ms) backwards; }
+/* Idea 38: the city on a black label at the end of the headline; a new city slides up */
+.lbl-city { background: var(--color-ink); color: var(--color-surface); padding: 0 .14em .04em; border-radius: var(--radius-control); line-height: 1; }
+.lbl-word.lbl-swap { animation: line-up var(--dur-long) var(--ease-out) both; }
 @keyframes line-up { from { transform: translateY(calc(105% + .25em)); } }
 
 
@@ -756,7 +759,7 @@ h1[tabindex="-1"]:focus { outline: none; }
   .code-sticker { opacity: 1; translate: none; animation: none !important; }
   .price-grow, .cursor-label { transition: none; }
   .page-fade-in { animation: none; }
-  .pass-dot::before, .torn-cover, .map-dust, .lbl-play .lbl-word, .route-ticker-track { animation: none !important; }
+  .pass-dot::before, .torn-cover, .map-dust, .lbl-play .lbl-word, .lbl-word.lbl-swap, .route-ticker-track { animation: none !important; }
   .bus-change .map-parcel, .bus-change .bus-wind { animation: none; }
   .route-ticker-track { flex-wrap: wrap; width: auto; row-gap: .5rem; }
 }
