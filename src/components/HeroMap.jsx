@@ -74,6 +74,20 @@ export function roadBetween(from, to) {
   }
 }
 
+// Idea 28: which way the bus rolls back before it drives. The road's first
+// stretch gives the direction it will set off in; the wind-up is 7 units the
+// other way (as --bx and --by for .bus-wind in src/index.css).
+export function windUp(road) {
+  const parts = road.match(/[MLHV]|-?\d+(?:\.\d+)?/g)
+  const x0 = Number(parts[1]), y0 = Number(parts[2])
+  const [cmd, a, b] = parts.slice(3, 6)
+  const x1 = cmd === 'V' ? x0 : Number(a)
+  const y1 = cmd === 'H' ? y0 : cmd === 'V' ? Number(a) : Number(b)
+  const size = Math.hypot(x1 - x0, y1 - y0) || 1
+  const round = (n) => `${Math.round(n * 10) / 10}px`
+  return { '--bx': round(((x0 - x1) / size) * 7), '--by': round(((y0 - y1) / size) * 7) }
+}
+
 // Signs for the main highways, placed on their stretch of line: M-1
 // Peshawar-Islamabad, M-2 Islamabad-Lahore, N-5 Lahore-Multan, M-4
 // Faisalabad-Multan and N-25 Quetta-Karachi.
@@ -255,11 +269,13 @@ export default function HeroMap({ from, to, changed, onPick }) {
               style={{ offsetPath: `path("${road}")`, '--n': n }} />
           ))}
           <g className="map-parcel" style={{ offsetPath: `path("${road}")` }}>
+            <g className="bus-wind" style={windUp(road)}>
             <rect x="-20" y="-11" width="40" height="22" rx="3" fill="var(--color-surface)" stroke="var(--color-ink)" strokeWidth="3" />
             <rect x="-14" y="-6" width="9" height="7" fill="var(--color-ink)" />
             <rect x="-2" y="-6" width="9" height="7" fill="var(--color-ink)" />
             <rect x="9" y="-6" width="6" height="12" fill="var(--color-ink)" />
             <rect x="-9" y="-21" width="14" height="10" fill="var(--color-hold)" stroke="var(--color-surface)" strokeWidth="2" />
+            </g>
           </g>
         </g>
       )}

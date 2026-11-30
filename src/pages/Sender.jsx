@@ -1,7 +1,7 @@
 // Sender page: post a shipment. The sender must tick every line of the
 // prohibited-items checklist before the parcel can be posted.
 import { useRef, useState } from 'react'
-import { markJustPosted } from '../lib/motion.js'
+import { markJustPosted, useExit } from '../lib/motion.js'
 import { CITIES, CITY_CODES, ITEM_TYPES, STATUS, BASE_FEE, FEE_PER_KG, PROHIBITED } from '../data/constants.js'
 import { findMatches, withSpaceLeft } from '../lib/matching.js'
 import { calculatePrice } from '../lib/pricing.js'
@@ -37,10 +37,13 @@ const FIELD_NAMES = { route: 'From and To', weight: 'the weight', deadline: 'the
 
 // The message under a field that needs fixing (nothing when it is fine).
 function FieldError({ error, field }) {
-  if (error?.field !== field) return null
+  const [shown, leaving] = useExit(error?.field === field ? error : null)
+  if (!shown) return null
   // role="alert": read out by screen readers as soon as it appears.
-  // It fades in (.fade-in-quick) so the form moving down reads as an answer.
-  return <p id={`${field}-error`} role="alert" className="fade-in-quick mt-1 font-bold text-fail">{error.text}</p>
+  // It fades in (.fade-in-quick) so the form moving down reads as an answer,
+  // and fades out quicker (.leave-fade) once the field is fixed (idea 29).
+  if (leaving) return <p aria-hidden="true" className="leave-fade mt-1 font-bold text-fail">{shown.text}</p>
+  return <p id={`${field}-error`} role="alert" className="fade-in-quick mt-1 font-bold text-fail">{shown.text}</p>
 }
 
 
@@ -76,6 +79,7 @@ export default function Sender({ state, save, id, profile, setProfile }) {
   const [description, setDescription] = useState('')
   const [checking, setChecking] = useState(false)
   const [aiResult, setAiResult] = useState(null)
+  const [aiShown, aiLeaving] = useExit(aiResult)
   // True while we ask "the check suggested another item type: which one?"
   const [askType, setAskType] = useState(false)
   // Set once the shipment is saved, so a double tap cannot post it twice.
@@ -364,37 +368,39 @@ export default function Sender({ state, save, id, profile, setProfile }) {
                 in the project's Google Sheet. <a href="#/about" className="font-bold text-brand-ink underline underline-offset-2">What we keep</a>
               </p>
 
-              {/* The suggestion card */}
-              {aiResult && (
-                <div role="status" data-testid="ai-result" data-source={aiResult.source} key={aiResult.reason}
-                  data-prohibited={aiResult.prohibited} data-type={aiResult.suggestedType}
-                  className={`enter-pop mt-3 rounded-control border p-4 ${
-                    aiResult.prohibited ? 'border-fail bg-fail-tint' : 'border-brand-ink bg-brand-tint'}`}>
+              {/* The suggestion card. When it goes (a new check starts, or the
+                  description changes) it fades out quickly (idea 29). */}
+              {aiShown && (
+                <div role={aiLeaving ? undefined : 'status'} data-testid={aiLeaving ? undefined : 'ai-result'} inert={aiLeaving}
+                  data-source={aiShown.source} key={aiShown.reason}
+                  data-prohibited={aiShown.prohibited} data-type={aiShown.suggestedType}
+                  className={`${aiLeaving ? 'leave-fade' : 'enter-pop'} mt-3 rounded-control border p-4 ${
+                    aiShown.prohibited ? 'border-fail bg-fail-tint' : 'border-brand-ink bg-brand-tint'}`}>
                   <p className="text-sm font-bold">
-                    {aiResult.source}
+                    {aiShown.source}
                   </p>
-                  {aiResult.source === SOURCE.OFFLINE && (
+                  {aiShown.source === SOURCE.OFFLINE && (
                     <p className="text-sm text-muted">
                       The AI service did not answer, so this result comes from a simple keyword check.
                     </p>
                   )}
                   <div className="mt-2 flex flex-wrap items-center gap-3">
-                    <p>Suggested item type: <strong>{aiResult.suggestedType}</strong></p>
-                    {itemType === aiResult.suggestedType ? (
+                    <p>Suggested item type: <strong>{aiShown.suggestedType}</strong></p>
+                    {itemType === aiShown.suggestedType ? (
                       <span className="text-sm text-muted">Already selected.</span>
                     ) : (
                       <button type="button" className="btn btn-secondary !min-h-11 !py-1" data-testid="ai-use-type"
-                        onClick={() => setItemType(aiResult.suggestedType)}>
+                        onClick={() => setItemType(aiShown.suggestedType)}>
                         Use this type
                       </button>
                     )}
                   </div>
-                  <p className={`mt-2 font-bold ${aiResult.prohibited ? 'text-fail' : 'text-brand-ink'}`}>
-                    {aiResult.prohibited ? 'This may be a prohibited item.' : 'No prohibited item spotted.'}
+                  <p className={`mt-2 font-bold ${aiShown.prohibited ? 'text-fail' : 'text-brand-ink'}`}>
+                    {aiShown.prohibited ? 'This may be a prohibited item.' : 'No prohibited item spotted.'}
                   </p>
-                  <p>{aiResult.reason}</p>
+                  <p>{aiShown.reason}</p>
                   <p className="mt-2 text-sm text-muted">
-                    {aiResult.prohibited
+                    {aiShown.prohibited
                       ? 'If you post this parcel, a person reviews it on the Admin page before carriers can see it. '
                       : ''}
                     This is a suggestion and can be wrong. You choose the item type and confirm the checklist.

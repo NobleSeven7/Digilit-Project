@@ -1885,3 +1885,24 @@ Ideas 26 and 27 from the Dialedweb recording (site 9), both approved by Ahmad.
 - **Checked:** `check:design` passes, 30 unit tests, 25 of 25 browser tests
   (test 18 now taps Karachi on the map). Screenshots in
   `/mnt/project-files/site-ideas-build/26-27/`.
+
+## Stage 71: motion tips and a flip (30 Nov 2026)
+
+Ideas 28 to 33 from two videos Ahmad sent (a "10 design tips" motion video,
+Site 10, and a roundup of website effects, Site 11). All listed in DESIGN.md.
+
+- **Map (28):** the bus rolls back a few units before it drives a new road
+  (`windUp` in HeroMap.jsx gives the direction).
+- **Exits (29):** `useExit` in motion.js keeps a field error, the AI card or
+  the Delivery message on screen for 150ms more so it fades out.
+- **Delivery (30):** a new step card's lines settle 40ms apart after it.
+- **History (31):** rows cascade in 50ms apart.
+- **Home photo (32):** opens from a strip as it scrolls into view. The band
+  had to change from overflow-hidden to overflow-clip: a hidden one is its
+  own scroll box, so the view timeline never moved.
+- **Pass (33):** on Delivery the code stub starts as an ink cover and flips
+  to the code when tapped. Tests still read the code (it is in the page,
+  only face down).
+- **Checked:** `check:design` passes, 30 unit tests, 25 of 25 browser tests.
+  Clips (slowed to a third) and stills in
+  `/mnt/project-files/site-ideas-build/28-33/`.

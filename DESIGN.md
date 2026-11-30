@@ -396,3 +396,24 @@ sites. He picked them by number; the numbers match that page.
   app can see; nothing shows when there are none. Initials, never photos;
   six circles at most, then "+N".
   <!-- 2026-11-29: "27: This is also good" -->
+- **28. The map bus winds up before it drives.** On a new route it rolls
+  back 7 units against the road's first direction for 150ms, then drives
+  (motion 9 now takes 1.35s in all). Off with reduced motion.
+  <!-- 2026-11-30: "do all the ones you mentioned" (ideas 28-33) -->
+- **29. Exits are shorter than entrances.** A field error, the AI
+  suggestion card or the Delivery message that goes away fades out in
+  150ms (`useExit` in src/lib/motion.js, `.leave-fade`). While it leaves it
+  is hidden from screen readers and cannot be clicked.
+- **30. Follow-through on a new delivery step.** The step card rises in, and
+  its lines arrive just after it, 40ms apart (`.follow-through`).
+- **31. History rows cascade in** 50ms apart like the Matches wave, only for
+  the first 8 rows.
+- **32. The "Already on the road" photo opens from a strip** down the middle
+  to full width as it scrolls into view (scroll-driven, `.photo-open`), so
+  the crop marks land last. Browsers without scroll-driven animations, and
+  reduced motion, show the whole photo. The band uses overflow-clip, not
+  -hidden, or the reveal never runs.
+- **33. The code stub of the pickup and delivery pass starts face down.** An
+  ink cover says "Tap to show the pickup code"; tapping flips the stub over
+  (300ms) to the code and moves focus to it. Only the stub turns, the
+  ticket and its notches stay. The example pass on Home still shows its code.

@@ -522,8 +522,12 @@ function PhotoBand() {
   const moving = useRef(null)
   useParallax(moving)
   return (
-    <section className="hidden overflow-hidden rounded-surface bg-brand text-white sm:grid lg:grid-cols-2" data-testid="photo-terminal">
-      <div className="relative aspect-[4/3] overflow-hidden lg:aspect-auto">
+    <section className="hidden overflow-clip rounded-surface bg-brand text-white sm:grid lg:grid-cols-2" data-testid="photo-terminal">
+      {/* Idea 32: the photo opens from a narrow strip to full width as it
+          scrolls into view (.photo-open in src/index.css). The band clips with
+          overflow-clip, not -hidden: a hidden one would count as its own
+          scroll box and the reveal would never run. */}
+      <div className="photo-open relative aspect-[4/3] overflow-hidden lg:aspect-auto">
         <div ref={moving} className="absolute inset-0 will-change-transform">
           {[[terminalPrintLight, 'shot-light'], [terminalPrintDark, 'shot-dark']].map(([src, theme]) => (
             <FadeInPhoto key={theme} src={src} width="1280" height="960" loading="lazy"

@@ -9,7 +9,7 @@ import { formatPKR, formatDateTime, formatShort, pickerLabels, isolate, buttonNa
 import { codeOf } from '../components/RouteCodes.jsx'
 import { anotherCarrierFits, isAvailable, withSpaceLeft } from '../lib/matching.js'
 import { calculateSaving } from '../lib/pricing.js'
-import { shake } from '../lib/motion.js'
+import { shake, useExit } from '../lib/motion.js'
 import PageHeader from '../components/PageHeader.jsx'
 import RouteLine from '../components/RouteLine.jsx'
 import StatusBadge from '../components/StatusBadge.jsx'
@@ -199,7 +199,7 @@ function CodeStep({ kind, code, codeTestId, formId, buttonText, onSubmit, shipme
     <>
       {isSender && (
         <div className="mt-4">
-          <ParcelPass kind={kind} code={code} codeTestId={codeTestId} shipment={shipment} journey={journey} />
+          <ParcelPass kind={kind} code={code} codeTestId={codeTestId} shipment={shipment} journey={journey} flip />
         </div>
       )}
       {isCarrier ? (
@@ -232,6 +232,7 @@ function CodeStep({ kind, code, codeTestId, formId, buttonText, onSubmit, shipme
 export default function Delivery({ state, save, id, profile, setProfile, reload }) {
   // Message shown after an action, e.g. "Wrong code".
   const [message, setMessage] = useState(null) // { ok: true/false, text }
+  const [shownMessage, messageLeaving] = useExit(message)
   // "Report a problem" opens a short form first: nothing is frozen until the
   // reason is chosen and confirmed.
   // The form belongs to one delivery (its id), so it never carries over when
@@ -273,7 +274,7 @@ export default function Delivery({ state, save, id, profile, setProfile, reload 
   const [opened, setOpened] = useState(() => snapshot(delivery))
   if (delivery && opened.id !== delivery.id) setOpened(snapshot(delivery))
   const sameDelivery = delivery && opened.id === delivery.id
-  const rise = sameDelivery && delivery.status !== opened.status ? 'enter-rise' : ''
+  const rise = sameDelivery && delivery.status !== opened.status ? 'enter-rise follow-through' : ''
   const justAccepted = (who) => sameDelivery && delivery[`${who}Accepted`] && !opened[`${who}Accepted`]
 
   if (!delivery) {
@@ -677,18 +678,19 @@ export default function Delivery({ state, save, id, profile, setProfile, reload 
               live={STILL_MOVING.includes(delivery.status)} />
           </section>
 
-          {/* Result of the last action */}
-          {message && (
-            <p role="alert" data-testid="delivery-message" key={message.text}
-              className={`rounded-control px-4 py-3 font-bold fade-in-quick ${message.booked ? 'flex items-center gap-3' : ''} ${
-                message.ok ? 'bg-brand-tint text-brand-ink' : 'bg-fail-tint text-fail'}`}>
+          {/* Result of the last action. It fades out quickly when cleared (idea 29). */}
+          {shownMessage && (
+            <p role={messageLeaving ? undefined : 'alert'} data-testid={messageLeaving ? undefined : 'delivery-message'}
+              aria-hidden={messageLeaving || undefined} key={shownMessage.text}
+              className={`rounded-control px-4 py-3 font-bold ${messageLeaving ? 'leave-fade' : 'fade-in-quick'} ${shownMessage.booked ? 'flex items-center gap-3' : ''} ${
+                shownMessage.ok ? 'bg-brand-tint text-brand-ink' : 'bg-fail-tint text-fail'}`}>
               {/* Booked: the message appears quickly (150ms) so it does not hold
                   the tick back; the tick grows in, its check draws, and phones
                   that can vibrate tap twice as the check completes. The pickup
                   card and the tracker's road move at the same moment, so the
                   whole page answers the second "Accept" as one change. */}
-              {message.booked && <SuccessTick animate />}
-              {message.booked ? <span>{message.text}</span> : message.text}
+              {shownMessage.booked && <SuccessTick animate />}
+              {shownMessage.booked ? <span>{shownMessage.text}</span> : shownMessage.text}
             </p>
           )}
 

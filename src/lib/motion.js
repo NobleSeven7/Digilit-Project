@@ -114,3 +114,25 @@ export function wasJustPosted(id) {
 export function clearJustPosted() {
   try { sessionStorage.removeItem(JUST_POSTED) } catch { /* storage blocked */ }
 }
+
+// React hook for idea 29 (exits shorter than entrances): when "value" becomes
+// empty, the last value stays on screen for "ms" more so it can fade out
+// (.leave-fade, 150ms) instead of vanishing in one frame. Returns the value to
+// show and whether it is on its way out. Reduced motion: it goes at once.
+export function useExit(value, ms = 150) {
+  const [last, setLast] = useState(value)
+  const [leaving, setLeaving] = useState(false)
+  if (value) {
+    if (value !== last) setLast(value)
+    if (leaving) setLeaving(false)
+  } else if (last && !leaving) {
+    if (prefersReducedMotion()) setLast(null)
+    else setLeaving(true)
+  }
+  useEffect(() => {
+    if (!leaving) return
+    const timer = setTimeout(() => { setLast(null); setLeaving(false) }, ms)
+    return () => clearTimeout(timer)
+  }, [leaving, ms])
+  return [value || (leaving ? last : null), leaving]
+}

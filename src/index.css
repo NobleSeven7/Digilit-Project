@@ -608,14 +608,28 @@ h1[tabindex="-1"]:focus { outline: none; }
    .map-parcel rules above) and down a new road when the route changes,
    with three puffs of dust trailing behind it. */
 .map-parcel { transform-box: fill-box; }
-.bus-change .map-parcel { animation: map-parcel 1200ms var(--ease-in-out) backwards; }
+.bus-change .map-parcel { animation: map-parcel-wind 1350ms var(--ease-in-out) backwards; }
+/* Idea 28: anticipation. On a new route the bus first rolls back a few
+   pixels (against the road's first direction, --bx/--by set in HeroMap),
+   then drives: it holds still for the first 150ms of map-parcel-wind while
+   .bus-wind pulls it back and lets it go. */
+@keyframes map-parcel-wind {
+  0%, 11% { offset-distance: 0%; animation-timing-function: cubic-bezier(0.77, 0, 0.175, 1); }
+  to { offset-distance: 100%; }
+}
+.bus-change .bus-wind { animation: bus-wind 1350ms backwards; }
+@keyframes bus-wind {
+  from { transform: none; animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1); }
+  11% { transform: translate(var(--bx), var(--by)); animation-timing-function: cubic-bezier(0.77, 0, 0.175, 1); }
+  22%, to { transform: none; }
+}
 .map-dust { display: none; }
 @supports (offset-path: path("M0 0")) {
   .map-dust {
     display: inline; offset-rotate: 0deg; offset-distance: 100%; opacity: 0;
     animation: map-dust 2600ms var(--ease-in-out) calc(2100ms + var(--n) * 90ms) backwards;
   }
-  .bus-change .map-dust { animation: map-dust 1200ms var(--ease-in-out) calc(var(--n) * 90ms) backwards; }
+  .bus-change .map-dust { animation: map-dust 1200ms var(--ease-in-out) calc(150ms + var(--n) * 90ms) backwards; }
 }
 @keyframes map-dust {
   from { offset-distance: 0%; opacity: .7; }
@@ -623,8 +637,44 @@ h1[tabindex="-1"]:focus { outline: none; }
   to { offset-distance: 100%; opacity: 0; }
 }
 .intro-done .map-dust { animation: none; }
-.intro-done .bus-change .map-dust { animation: map-dust 1200ms var(--ease-in-out) calc(var(--n) * 90ms) backwards; }
-.intro-done .bus-change .map-parcel { animation: map-parcel 1200ms var(--ease-in-out) backwards; }
+.intro-done .bus-change .map-dust { animation: map-dust 1200ms var(--ease-in-out) calc(150ms + var(--n) * 90ms) backwards; }
+.intro-done .bus-change .map-parcel { animation: map-parcel-wind 1350ms var(--ease-in-out) backwards; }
+
+/* Idea 33: the code stub of the pickup and delivery pass starts face down
+   (an ink cover) and flips over to the code when tapped, like a flap on a
+   departure board. Both faces sit in one grid cell; only the stub turns.
+   Reduced motion: the faces swap at once. */
+.code-flip { perspective: 800px; }
+.code-flip > .code-face {
+  grid-area: 1 / 1;
+  backface-visibility: hidden;
+  transition: transform var(--dur-long) var(--ease-in-out);
+}
+.code-flip > .code-back { transform: rotateX(-180deg); }
+.code-flip[data-shown] > .code-front { transform: rotateX(180deg); }
+.code-flip[data-shown] > .code-back { transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  .code-flip > .code-face { transition: none; }
+}
+
+/* Idea 32 (Metalab's clip-path reveal): the "Already on the road" photo
+   starts as a strip down the middle and opens to full width as it scrolls
+   into view, so its crop marks land on the corners last. Tied to scrolling,
+   not time. Browsers without scroll-driven animations, and reduced motion,
+   simply show the whole photo. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .photo-open {
+      animation: photo-open var(--ease-in-out) both;
+      animation-timeline: view();
+      animation-range: entry 10% cover 45%;
+    }
+  }
+}
+@keyframes photo-open {
+  from { clip-path: inset(0 34% 0 34%); }
+  to { clip-path: inset(0 0 0 0); }
+}
 
 /* Idea 21: crop marks inside the corners of the "Already on the road" photo,
    in the light kraft colour, like the frame round the Home map. */
@@ -658,7 +708,7 @@ h1[tabindex="-1"]:focus { outline: none; }
   .price-grow, .cursor-label { transition: none; }
   .page-fade-in { animation: none; }
   .pass-dot::before, .torn-cover, .map-dust, .lbl-play .lbl-word, .route-ticker-track { animation: none !important; }
-  .bus-change .map-parcel { animation: none; }
+  .bus-change .map-parcel, .bus-change .bus-wind { animation: none; }
   .route-ticker-track { flex-wrap: wrap; width: auto; row-gap: .5rem; }
 }
 
@@ -677,6 +727,13 @@ h1[tabindex="-1"]:focus { outline: none; }
 @keyframes enter-rise {
   from { opacity: 0; transform: translateY(var(--rise, 8px)); }
 }
+
+/* Idea 30: follow-through. When the next delivery step card rises in, its
+   lines arrive just after it, 40ms apart, so the card lands first and its
+   contents settle a beat later. */
+.follow-through > * { animation: enter-rise var(--dur-long) var(--ease-out) 60ms backwards; --rise: 6px; }
+.follow-through > :nth-child(2) { animation-delay: 100ms; }
+.follow-through > :nth-child(n+3) { animation-delay: 140ms; }
 
 /* A message banner appears: fade only, it is secondary to the card. */
 .enter-fade { animation: enter-fade var(--dur-short) var(--ease-out) both; }
@@ -749,6 +806,12 @@ details.rule-details[open]::details-content { block-size: auto; }
   from { opacity: 0; transform: translateY(-4px) scale(0.97); }
 }
 .tick-in { animation: tick-in var(--dur-quick) var(--ease-out) both; }
+
+/* Idea 29: exits are shorter than entrances. A message, field error or the
+   AI card that goes away fades out in 150ms (useExit in src/lib/motion.js
+   keeps it on screen that long) instead of vanishing in one frame. */
+.leave-fade { animation: leave-fade var(--dur-quick) var(--ease-out) both; pointer-events: none; }
+@keyframes leave-fade { to { opacity: 0; } }
 @keyframes tick-in {
   from { opacity: 0; transform: scale(0.9); }
 }
@@ -756,6 +819,7 @@ details.rule-details[open]::details-content { block-size: auto; }
 /* Less motion: nothing moves or slides, things simply fade in. */
 @media (prefers-reduced-motion: reduce) {
   .enter-rise, .enter-pop { animation-name: enter-fade; animation-delay: 0ms; }
+  .follow-through > * { animation: none; }
   .fade-in-quick, .settle-in, .grow-from-button, .tick-in { animation: enter-fade var(--dur-quick) var(--ease-out) both; }
   .stop-settle { animation: none; }
   .road-fill { transition: none; }
