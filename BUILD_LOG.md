@@ -1944,3 +1944,18 @@ was left out.
   follows, checks it stops after the finder is focused, and picks Lahore.
 - **Checked:** `check:design` passes, 30 unit tests, 26 of 26 browser tests.
   Stills and clips in `/mnt/project-files/site-ideas-build/38-40/`.
+
+## Stage 74: "next trip" chips on the Home map (2 Dec 2026)
+
+Idea 45, from the EventBeds recording (ideas 46-48 were left out).
+
+- **Home map (45):** `HeroMap` works out the earliest open trip from each
+  city (`nextTrips` in `src/lib/format.js`) and draws a small ink chip with
+  `nextTripLabel` ("Today 9 PM", "Tomorrow 7 AM", "Fri 7 AM", Pakistan
+  time) at a fixed spot per city (`chip` in `CITIES`). Peshawar has a second
+  spot for when it is a chosen end, with tomorrow named by its weekday so it
+  fits. No open trip, no chip. The map's `aria-label` reads the times out.
+- **Tests:** new unit file `tests/unit/next-trip.test.js`; new browser test
+  27 checks the Islamabad chip and that Karachi and Quetta have none.
+- **Checked:** `check:design` passes, 34 unit tests, 27 of 27 browser tests.
+  Stills in `/mnt/project-files/next-trip-chips/`.

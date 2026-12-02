@@ -454,3 +454,14 @@ sites. He picked them by number; the numbers match that page.
   routes.
   Why: the line already said any two of the eight cities work, but the list
   only showed Islamabad.
+- **45. Each city with an open trip gets a "next trip" chip on the Home
+  map.** A small ink chip (square corners, a small bus outline, Plex Mono
+  13px in the surface colour) says when the earliest open trip leaves that
+  city: "Today 9 PM", "Tomorrow 7 AM" or "Fri 7 AM", in Pakistan time. Each
+  city has a fixed spot clear of the roads, names, code tags and signs
+  (`chip` in `CITIES`, `src/components/HeroMap.jsx`). A city with no open
+  trip gets no chip, never a made-up time. No red: it is information, not
+  money or a warning. The map's description reads the times out too.
+  Why: EventBeds floats a price over each hotel; our price is the same on
+  every route, so the useful thing to float is when someone is leaving.
+  <!-- 2026-12-02: "do 45 and leave the rest" (EventBeds recording, ideas 45-48) -->

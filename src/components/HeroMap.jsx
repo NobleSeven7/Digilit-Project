@@ -13,7 +13,7 @@
 import { useState } from 'react'
 import { codeOf } from './RouteCodes.jsx'
 import { tripHours } from '../data/constants.js'
-import { roadTime } from '../lib/format.js'
+import { roadTime, nextTrips, nextTripLabel } from '../lib/format.js'
 
 // The points on the map. Eight cities, plus one junction south of Lahore
 // where the Faisalabad line joins the main line.
@@ -118,17 +118,27 @@ function tagSpot({ name, label, tag }) {
 // Where each city's name goes.
 const CITIES = [
   // Peshawar's tag sits under its dot: beside the name it would hit Islamabad.
-  { name: 'Peshawar', label: { x: 44, y: 56, anchor: 'start' }, tag: { x: 37, y: 98 } },
-  { name: 'Islamabad', label: { x: 232, y: 52, anchor: 'start' } },
+  // "chip" is where idea 45's next-trip chip goes, clear of the roads, the
+  // names, the code tags and the signs. align 'end' means the chip ends at x;
+  // asEnd is a second spot for when the city is a chosen end (its code tag
+  // takes the first one), where "short" keeps the label short enough to fit.
+  { name: 'Peshawar', label: { x: 44, y: 56, anchor: 'start' }, tag: { x: 37, y: 98 }, chip: { x: 30, y: 92, asEnd: { x: 88, y: 98, short: true } } },
+  { name: 'Islamabad', label: { x: 232, y: 52, anchor: 'start' }, chip: { x: 244, y: 58 } },
   // Rawalpindi's tag sits under its name: to the left it would leave the frame.
-  { name: 'Rawalpindi', label: { x: 200, y: 157, anchor: 'end' }, tag: { x: 154, y: 168 } },
-  { name: 'Lahore', label: { x: 458, y: 166, anchor: 'start' } },
+  { name: 'Rawalpindi', label: { x: 200, y: 157, anchor: 'end' }, tag: { x: 154, y: 168 }, chip: { x: 208, y: 198, align: 'end' } },
+  { name: 'Lahore', label: { x: 458, y: 166, anchor: 'start' }, chip: { x: 428, y: 116, align: 'end' } },
   // Faisalabad's tag sits right of its dot: left of the name it would hit Quetta.
-  { name: 'Faisalabad', label: { x: 274, y: 297, anchor: 'end' }, tag: { x: 300, y: 258 } },
-  { name: 'Multan', label: { x: 360, y: 346, anchor: 'start' } },
-  { name: 'Quetta', label: { x: 54, y: 316, anchor: 'start' } },
-  { name: 'Karachi', label: { x: 130, y: 476, anchor: 'middle' } },
+  { name: 'Faisalabad', label: { x: 274, y: 297, anchor: 'end' }, tag: { x: 300, y: 258 }, chip: { x: 274, y: 308, align: 'end' } },
+  { name: 'Multan', label: { x: 360, y: 346, anchor: 'start' }, chip: { x: 360, y: 358 } },
+  { name: 'Quetta', label: { x: 54, y: 316, anchor: 'start' }, chip: { x: 84, y: 352 } },
+  { name: 'Karachi', label: { x: 130, y: 476, anchor: 'middle' }, chip: { x: 244, y: 450 } },
 ]
+
+// Idea 45 (from EventBeds' price chips): a small black chip by each city
+// with an open trip, saying when the next carrier leaves it. The width is
+// estimated from the text (13px Plex Mono: about 7.9px a letter) plus the
+// small bus mark. Cities with no open trip get no chip.
+const chipWidth = (text) => Math.round(32 + text.length * 7.9)
 
 // changed: true once the person has picked
 // a route themselves; the chosen road then redraws quickly (.route-change)
@@ -150,13 +160,19 @@ export default function HeroMap({ from, to, changed, onPick, trips = [] }) {
   const [pointing, setPointing] = useState(null)
   const road = roadBetween(from, to)
   const ends = road ? [from, to] : []
+  const next = nextTrips(trips)
+  const chips = CITIES.filter((c) => next[c.name]).map((c) => {
+    const spot = ends.includes(c.name) && c.chip.asEnd ? c.chip.asEnd : c.chip
+    return { name: c.name, chip: spot, text: nextTripLabel(next[c.name], new Date(), spot.short) }
+  })
+  const said = chips.length ? ` Next trips: ${chips.map((c) => `${c.name} ${c.text}`).join(', ')}.` : ''
   return (
     <svg viewBox="12 10 552 494" className="block w-full xl:w-[calc(100%+4rem)] xl:max-w-none"
       role="img" data-testid="hero-map"
       data-route={road ? `${codeOf(from)}-${codeOf(to)}` : ''}
-      aria-label={road
+      aria-label={(road
         ? `Route map of eight cities, with ${from} to ${to} highlighted.`
-        : 'Route map of eight cities.'}>
+        : 'Route map of eight cities.') + said}>
       {/* The frame, north arrow and scale note, like print on a label */}
       <g className="stop-enter" style={{ '--i': 0 }} aria-hidden="true">
         <rect x={FRAME.left} y={FRAME.top} width={FRAME.right - FRAME.left} height={FRAME.bottom - FRAME.top}
@@ -260,6 +276,24 @@ export default function HeroMap({ from, to, changed, onPick, trips = [] }) {
           </g>
         )
       })}
+
+      {/* Idea 45: when the next trip leaves each city */}
+      {chips.length > 0 && (
+        <g className="stop-enter" style={{ '--i': 8 }} aria-hidden="true" data-testid="map-next-trips">
+          {chips.map(({ name, chip, text }) => {
+            const w = chipWidth(text)
+            const x = chip.align === 'end' ? chip.x - w : chip.x
+            return (
+              <g key={name} data-testid={`map-next-${codeOf(name)}`}>
+                <rect x={x} y={chip.y} width={w} height="24" rx="3" fill="var(--color-ink)" />
+                <rect x={x + 7} y={chip.y + 8} width="13" height="8" rx="1.5" fill="none" stroke="var(--color-surface)" strokeWidth="1.5" />
+                <text x={x + 25} y={chip.y + 17} fontFamily="var(--font-mono)" fontWeight="600" fontSize="13"
+                  fill="var(--color-surface)">{text}</text>
+              </g>
+            )
+          })}
+        </g>
+      )}
 
       {/* Idea 26: the tag for the city under the mouse */}
       {pointing && !ends.includes(pointing) && (() => {
