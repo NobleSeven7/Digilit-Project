@@ -597,6 +597,18 @@ async function main() {
     return `Headline moved from ${first.city} to ${moved.city} (map ${moved.map}) and stayed on ${after.city} after the finder was used; Lahore gave ${links.length} routes from LHE`
   })
 
+  await runTest(page, 27, 'Home: next trip chips on the map', 'Islamabad (where the open sample trips start) gets a chip with its earliest departure; Karachi and Quetta (no open trips) get none', async () => {
+    await page.goto(APP_URL + '#/home')
+    await page.waitForSelector('[data-testid="map-next-trips"]')
+    const chips = await page.locator('[data-testid^="map-next-"]:not([data-testid="map-next-trips"])').evaluateAll((g) => g.map((x) => `${x.dataset.testid.slice(9)} ${x.textContent}`))
+    const isb = chips.find((c) => c.startsWith('ISB '))
+    check(isb && /^ISB (Today|Tomorrow|Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d{1,2}(:\d\d)? (AM|PM)$/.test(isb), `Chips: ${chips.join(', ')}`)
+    check(!chips.some((c) => c.startsWith('KHI ') || c.startsWith('UET ')), `A chip for a city with no open trip: ${chips.join(', ')}`)
+    const said = await page.getAttribute('[data-testid="hero-map"]', 'aria-label')
+    check(said.includes(`Islamabad ${isb.slice(4)}`), `Map description: ${said}`)
+    return `Chips: ${chips.join(', ')}; the map description reads them out`
+  })
+
   await browser.close()
 
   // Print the results table.

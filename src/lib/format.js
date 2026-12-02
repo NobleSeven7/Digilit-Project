@@ -134,3 +134,28 @@ const ON = { 'Car': 'on a car', 'Motorbike': 'on a motorbike', 'Van / Pickup': '
 export const vehicleLabel = (vehicleType) => LABEL[vehicleType] || vehicleType
 export const vehicleSubject = (vehicleType) => SUBJECT[vehicleType] || `A ${vehicleType.toLowerCase()}`
 export const onVehicle = (vehicleType) => ON[vehicleType] || `on a ${vehicleType.toLowerCase()}`
+
+// Idea 45: when the next trip leaves, short enough for a chip on the Home
+// map: "Today 9 PM", "Tomorrow 8:30 AM", "Fri 7 AM". The departure is
+// Pakistan time ("2026-12-03T08:00"), and so is "today". "short" names
+// tomorrow by its weekday ("Thu 7 AM") where a chip has little room.
+export function nextTripLabel(departure, now = new Date(), short = false) {
+  const [date, time] = String(departure).slice(0, 16).split('T')
+  const [y, m, d] = date.split('-').map(Number)
+  const days = Math.round((new Date(y, m - 1, d) - pakistanToday(now)) / 86400000)
+  const [hh, mm] = time.split(':').map(Number)
+  const clock = `${hh % 12 || 12}${mm ? `:${String(mm).padStart(2, '0')}` : ''} ${hh < 12 ? 'AM' : 'PM'}`
+  const day = days === 0 ? 'Today' : days === 1 && !short ? 'Tomorrow'
+    : new Date(y, m - 1, d).toLocaleDateString('en-GB', { weekday: 'short' })
+  return `${day} ${clock}`
+}
+
+// Idea 45: the earliest open trip leaving each city, as { city: departure }.
+// "trips" must already be only the open ones (isAvailable).
+export function nextTrips(trips) {
+  const next = {}
+  for (const trip of trips) {
+    if (!next[trip.origin] || trip.departure < next[trip.origin]) next[trip.origin] = trip.departure
+  }
+  return next
+}
