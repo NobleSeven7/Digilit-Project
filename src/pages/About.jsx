@@ -33,9 +33,9 @@ export default function About() {
       <Topic title="A student prototype, not a real service">
         <p>
           RaastaShare is a semester project for the Digital Literacy course (Digital
-          Transformation Sandbox). <strong>The people, trips, codes and payments are all made
-          up.</strong> No one is charged, no money moves, and no parcel is carried. There are no
-          real accounts: &ldquo;Signed in as&rdquo; just picks one of the fictional people.
+          Transformation Sandbox). {serverEnabled
+            ? <><strong>The trips, codes and payments are all made up.</strong> No one is charged, no money moves, and no parcel is carried. The accounts are real: see &ldquo;Your account and shared data&rdquo; below.</>
+            : <><strong>The people, trips, codes and payments are all made up.</strong> No one is charged, no money moves, and no parcel is carried. There are no real accounts: &ldquo;Signed in as&rdquo; just picks one of the fictional people.</>}
         </p>
       </Topic>
 
@@ -111,8 +111,9 @@ export default function About() {
         <p>
           When you post a parcel or a journey, or a delivery is accepted, completed or
           reported, <strong>a record is sent through Make.com to a Google Sheet</strong> the team uses
-          for the project dashboard. It holds the fictional names, cities, weights, item types,
-          times, prices and statuses. When a match is made, the team also gets an email about it.
+          for the project dashboard. It holds {serverEnabled ? <>the account names of the sender and the carrier</> : 'the fictional names'}, cities, weights, item types,
+          times, prices and statuses. When a match is made, the team also gets an email about it{serverEnabled ? <>, which names both people</> : ''}.
+          {serverEnabled && <> The records pass through RaastaShare&rsquo;s own server first, so the Make.com address is never in the website.</>}
         </p>
         <p>
           If you press &ldquo;Check with AI&rdquo;, <strong>your item description is sent through

@@ -172,6 +172,27 @@ export async function cancelDelivery(deliveryId, reason) {
   return data
 }
 
+// ---- Make.com, through the server --------------------------------------------
+// The Make.com webhook addresses are secrets of the "relay" function on
+// Supabase (supabase/functions/relay), so they are never in the website.
+// Only a signed-in person can use it. Returns the fetch Response, or null when
+// nobody is signed in.
+export async function relayRequest(body, signal) {
+  const supabase = await getClient()
+  const { data: { session } } = await supabase.auth.getSession()
+  if (!session) return null
+  return fetch(`${URL}/functions/v1/relay`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${session.access_token}`,
+      apikey: KEY,
+    },
+    body: JSON.stringify(body),
+    signal,
+  })
+}
+
 // ---- Photo proof ---------------------------------------------------------------
 
 // Upload a photo (a JPEG Blob) for a delivery. kind is 'pickup' or 'dropoff'.

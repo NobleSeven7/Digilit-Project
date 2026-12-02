@@ -236,7 +236,7 @@ export default function Admin({ state, save, profile, setProfile }) {
         <h2 className="mb-1 text-2xl font-bold">Sync log</h2>
         <p className="mb-3 text-muted">
           {isWebhookConfigured()
-            ? 'Records are sent to the Make.com webhook, which adds them to Google Sheets.'
+            ? 'Records are sent to Make.com (through the server when accounts are on), which adds them to Google Sheets.'
             : 'No webhook URL is set, so records stay on this device. The app works the same.'}
         </p>
         {syncLog.length === 0 ? (

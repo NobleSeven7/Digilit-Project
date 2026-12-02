@@ -3,10 +3,13 @@
 // the record is simply kept on this device and noted in the sync log.
 
 import { toPakistanTime } from './format.js'
+import { relayRequest, serverEnabled } from './server.js'
 
 const LOG_KEY = 'raastashare-sync-log-v1'
 
-// Vite reads VITE_WEBHOOK_URL from the .env.local file when the app starts.
+// With the shared backend on, records go through the server's "relay" function
+// and no address is in the website. VITE_WEBHOOK_URL is only for trying the app
+// on your own computer (.env.local); the live site is built without it.
 const WEBHOOK_URL = (import.meta.env?.VITE_WEBHOOK_URL || '').trim() // ?. : also loads in the unit tests (Node)
 
 // Every record sends ALL of these columns, in this order, so Make.com learns
@@ -43,7 +46,7 @@ export function matchEmailText(event, record) {
 }
 
 export function isWebhookConfigured() {
-  return WEBHOOK_URL !== ''
+  return serverEnabled || WEBHOOK_URL !== ''
 }
 
 // The sync log is a simple list kept in localStorage, newest entry first.
@@ -84,11 +87,18 @@ export async function sendToWebhook(event, record, summary) {
     return
   }
   try {
-    await fetch(WEBHOOK_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...toSheetRow(event, record), emailText: matchEmailText(event, record) }),
-    })
+    const row = { ...toSheetRow(event, record), emailText: matchEmailText(event, record) }
+    let response
+    if (serverEnabled) {
+      response = await relayRequest({ kind: 'record', row })
+    } else {
+      response = await fetch(WEBHOOK_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(row),
+      })
+    }
+    if (!response || !response.ok) throw new Error('not accepted')
     addToSyncLog(event, summary, 'Sent to Make.com')
   } catch {
     // Offline or the URL is wrong: the app carries on with its local copy.

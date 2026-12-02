@@ -30,14 +30,9 @@ jobs:
       - run: npm run check:design
       - run: npm run build
         env:
-          # The Make.com webhook URL comes from a repository secret named
-          # VITE_WEBHOOK_URL (Settings > Secrets and variables > Actions).
-          # It is never stored in the code. If the secret is missing, this is
-          # empty and the live site works offline, like before.
-          VITE_WEBHOOK_URL: ${{ secrets.VITE_WEBHOOK_URL }}
-          # Same idea for the AI parcel check: a secret named VITE_AI_WEBHOOK_URL.
-          # If it is missing, the Send page uses its offline keyword check.
-          VITE_AI_WEBHOOK_URL: ${{ secrets.VITE_AI_WEBHOOK_URL }}
+          # No Make.com webhook address is built into the website. The live site
+          # sends records and AI questions through the Supabase "relay" function
+          # (supabase/functions/relay), which keeps the addresses secret.
           # PostHog analytics: secrets named VITE_POSTHOG_KEY (the project
           # token) and VITE_POSTHOG_HOST (https://eu.i.posthog.com). If they
           # are missing, the live site simply sends no analytics.
