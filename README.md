@@ -93,9 +93,10 @@ webhook response. No API key is stored in this app; the key lives in Make.com.
    value `application/json`. Without the first header the browser cannot read
    the answer and the app falls back to the offline check.
 5. **Save** the scenario and switch it **ON** ("Immediately as data arrives").
-6. **Tell the app.** Add `VITE_AI_WEBHOOK_URL=` followed by the webhook
-   address to `.env.local`, then restart `npm run dev`. For the live site, add
-   a repository secret named `VITE_AI_WEBHOOK_URL` and re-run the deploy.
+6. **Tell the app.** To try it on your own computer, add `VITE_AI_WEBHOOK_URL=`
+   followed by the webhook address to `.env.local`, then restart `npm run dev`.
+   For the live site, add the address as the `MAKE_AI_URL` secret of the
+   Supabase `relay` function instead (never as a GitHub secret).
 7. **Log the checks.** Add three headers at the end of the Google Sheet:
    `aiDescription`, `aiReason`, `aiSource` (cells V1, W1, X1). In the first
    scenario, click **Detect new values** on its webhook, run one AI check, and map
@@ -156,21 +157,27 @@ it, the app keeps everything in the browser with demo profiles, as before.
    tries what the rules must allow and refuse, prints a PASS line for each,
    stops at the first FAIL, and undoes everything at the end.
 
-Not yet on the server: the Make.com calls still go from the browser.
+**The Make.com calls go through the server too.** The Make.com webhook
+addresses are secrets of a Supabase Edge Function called `relay`
+(`supabase/functions/relay/index.js`), so they are never built into the website.
+To set it up once:
 
-### Optional: connect the live site to Make.com
+1. In Supabase, open **Edge Functions → Deploy a new function → via Editor**,
+   name it `relay`, paste in the file above, keep **Verify JWT** on, and deploy.
+2. Open **Edge Functions → Secrets** and add `MAKE_RECORDS_URL` (the records
+   scenario's webhook address) and `MAKE_AI_URL` (the AI check scenario's).
+3. Remove the old `VITE_WEBHOOK_URL` and `VITE_AI_WEBHOOK_URL` repository secrets
+   on GitHub (Settings → Secrets and variables → Actions), then re-run the deploy.
+4. In Make.com, you can now **regenerate** both webhook addresses (the old ones
+   were in the public site) and put the new ones in the Supabase secrets.
 
-The live GitHub Pages site gets the webhook URL from a repository secret:
+### Connecting the live site to Make.com
 
-1. On GitHub, open the repository's **Settings → Secrets and variables → Actions**.
-2. Click **New repository secret**, name it `VITE_WEBHOOK_URL`, paste the
-   webhook URL as the value, and click **Add secret**.
-3. Open the **Actions** tab, choose **Deploy to GitHub Pages**, and click
-   **Run workflow** (or push any change to `main`).
+The live GitHub Pages site does not hold any webhook address. It sends records
+and AI questions to the Supabase `relay` function (see "The Make.com calls go
+through the server too" above), which only signed-in people can use and which
+keeps the addresses as secrets.
 
-The URL is never stored in the code, but it is built into the public website,
-so anyone who inspects the site could find it and send rows to the Sheet. If
-that happens, create a new webhook in Make.com and update the secret.
 The app sends one JSON record per event, with an `event` field of `shipment`,
 `journey`, `match`, `delivery` or `dispute`. Each record also carries
 `emailText`: for a `match` it is the finished sentence for the email alert

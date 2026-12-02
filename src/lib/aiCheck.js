@@ -12,10 +12,13 @@
 // reply that makes no sense), a simple keyword check is used instead and is
 // clearly labelled "Offline check (not AI)". No API key is ever in this code.
 import { ITEM_TYPES } from '../data/constants.js'
+import { relayRequest, serverEnabled } from './server.js'
 import posthog, { posthogEnabled } from './posthog.js'
 import { posthogLog } from './posthogLogs.js'
 
-// Vite reads VITE_AI_WEBHOOK_URL from .env.local (or a GitHub secret) at build time.
+// With the shared backend on, the question goes through the server's "relay"
+// function, so no address is in the website. VITE_AI_WEBHOOK_URL is only for
+// trying the app on your own computer (.env.local); the live site has none.
 const AI_WEBHOOK_URL = (import.meta.env.VITE_AI_WEBHOOK_URL || '').trim()
 
 export const MAX_DESCRIPTION = 200 // characters the sender may type
@@ -133,7 +136,7 @@ function captureAiGeneration({ traceId, startedAt, status, error }) {
 }
 
 export function isAiConfigured() {
-  return AI_WEBHOOK_URL !== ''
+  return serverEnabled || AI_WEBHOOK_URL !== ''
 }
 
 // Ask the AI about a description. Always returns a result: the AI's answer,
@@ -157,11 +160,14 @@ export async function checkParcel(description) {
     // Sent as a plain web form with one field, "description". Browsers send
     // this kind of request directly, without a separate permission check
     // first, which leaves less to set up on the Make.com side.
-    const response = await fetch(AI_WEBHOOK_URL, {
-      method: 'POST',
-      body: new URLSearchParams({ description: text }),
-      signal: controller.signal,
-    })
+    const response = serverEnabled
+      ? await relayRequest({ kind: 'ai', description: text }, controller.signal)
+      : await fetch(AI_WEBHOOK_URL, {
+          method: 'POST',
+          body: new URLSearchParams({ description: text }),
+          signal: controller.signal,
+        })
+    if (!response) return offlineCheck(text) // not signed in
     const responseText = await response.text()
     captureAiGeneration({
       traceId,

@@ -1,0 +1,4 @@
+# Settings for the Supabase function in supabase/functions/relay.
+[functions.relay]
+verify_jwt = true
+entrypoint = "./functions/relay/index.js"

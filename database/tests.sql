@@ -168,6 +168,56 @@ select pg_temp.refused('the sender releases the money',
 select pg_temp.refused('the sender marks the delivery refunded',
   $q$ update deliveries set status = 'Refunded' where id = 't-delivery' $q$);
 
+-- ---- Review fixes of 2 Dec 2026 (database/07-review-fixes.sql) -------------------------------
+
+select pg_temp.as_user('00000000-0000-4000-8000-00000000a002');
+select pg_temp.refused('a trip with a vehicle the app does not know', format($q$
+  insert into journeys (id, carrier_name, origin, destination, departure, vehicle_type, spare_kg)
+  values ('t-x', 'Rules test carrier', 'Islamabad', 'Lahore', %L, 'Rocket', 10) $q$, pg_temp.at(1)));
+
+select pg_temp.as_user('00000000-0000-4000-8000-00000000a001');
+select pg_temp.allowed('a sender posts two more parcels', format($q$
+  insert into shipments (id, sender_name, origin, destination, weight_kg, item_type, deadline, status)
+  values ('t-parcel2', 'Rules test sender', 'Islamabad', 'Lahore', 3, 'Small parcel', %L, 'Carriers found'),
+         ('t-parcel3', 'Rules test sender', 'Islamabad', 'Lahore', 4, 'Small parcel', %L, 'Carriers found') $q$,
+  pg_temp.at(3), pg_temp.at(3)));
+select pg_temp.refused('a request that starts with both people already accepted',
+  $q$ insert into deliveries (id, shipment_id, journey_id, price, sender_accepted, carrier_accepted, status, escrow)
+      values ('t-both', 't-parcel3', 't-trip', 440, true, true, 'Awaiting acceptance', 'Not paid yet') $q$);
+select pg_temp.allowed('a sender posts a parcel on another route', format($q$
+  insert into shipments (id, sender_name, origin, destination, weight_kg, item_type, deadline, status)
+  values ('t-parcel4', 'Rules test sender', 'Lahore', 'Multan', 2, 'Small parcel', %L, 'Carriers found') $q$, pg_temp.at(3)));
+select pg_temp.refused('a request for a trip on another route',
+  $q$ insert into deliveries (id, shipment_id, journey_id, price, sender_accepted, status, escrow)
+      values ('t-route', 't-parcel4', 't-trip', 320, true, 'Awaiting acceptance', 'Not paid yet') $q$);
+select pg_temp.allowed('the sender requests a carrier for parcel 2',
+  $q$ insert into deliveries (id, shipment_id, journey_id, price, sender_accepted, status, escrow)
+      values ('t-d2', 't-parcel2', 't-trip', 380, true, 'Awaiting acceptance', 'Not paid yet') $q$);
+
+select pg_temp.as_user('00000000-0000-4000-8000-00000000a002');
+select pg_temp.refused('a carrier starts a request with the sender already accepted',
+  $q$ insert into deliveries (id, shipment_id, journey_id, price, sender_accepted, status, escrow)
+      values ('t-d3', 't-parcel3', 't-trip', 440, true, 'Awaiting acceptance', 'Not paid yet') $q$);
+select pg_temp.allowed('the carrier sends only their own accept',
+  $q$ update deliveries set carrier_accepted = true where id = 't-d2' $q$);
+select pg_temp.check('the database books it once both have accepted',
+  (select status = 'Awaiting pickup' and escrow = 'Held in escrow' from deliveries where id = 't-d2'));
+select pg_temp.refused('the carrier deletes a booked delivery',
+  $q$ delete from deliveries where id = 't-d2' $q$);
+
+select pg_temp.as_user('00000000-0000-4000-8000-00000000a001');
+select pg_temp.allowed('the sender reports a problem: the delivery is frozen',
+  $q$ update deliveries set status = 'Disputed', escrow = 'Frozen', dispute_reason = 'test' where id = 't-d2' $q$);
+select pg_temp.refused('the sender moves a frozen delivery back to awaiting pickup',
+  $q$ update deliveries set status = 'Awaiting pickup' where id = 't-d2' $q$);
+select pg_temp.refused('the sender unfreezes the money',
+  $q$ update deliveries set escrow = 'Held in escrow' where id = 't-d2' $q$);
+select pg_temp.refused('the sender deletes a frozen delivery',
+  $q$ delete from deliveries where id = 't-d2' $q$);
+
+-- (Entering a code switches on a server-only flag for the rest of the run,
+-- so the checks of who may do what stay above this line.)
+
 -- ---- Entering the codes --------------------------------------------------------------------
 
 -- The test reads the codes as the sender, who would read them out loud.

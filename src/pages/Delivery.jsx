@@ -421,6 +421,8 @@ export default function Delivery({ state, save, id, profile, setProfile, reload 
     switch (delivery.status) {
       case DELIVERY.AWAITING_ACCEPT: {
         const waiting = [!delivery.senderAccepted && sender, !delivery.carrierAccepted && carrier].filter(Boolean)
+        // Both accepted at the same moment: the server is booking it now.
+        if (waiting.length === 0) return 'Both have accepted. Reload the page to see the pickup code step.'
         return waiting.length === 2
           ? `Next: ${sender} and ${carrier} both accept. Nothing is paid until both have.`
           : `Next: ${waiting[0]} accepts. Nothing is paid until both have.`

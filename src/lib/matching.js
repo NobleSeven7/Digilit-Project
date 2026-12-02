@@ -51,6 +51,8 @@ function checkCapacity(shipment, journey) {
 function checkCompatibility(shipment, journey) {
   const vehicle = VEHICLES[journey.vehicleType]
   const item = shipment.itemType
+  // A trip with a vehicle the app does not know (old or bad data) can carry nothing.
+  if (!vehicle) return { pass: false, detail: 'This trip names a vehicle the app does not know' }
 
   if (!vehicle.allowed.includes(item)) {
     return { pass: false, detail: `${item} is not allowed ${onVehicle(journey.vehicleType)}` }
