@@ -1,5 +1,6 @@
 // Dashboard page: the impact numbers from the proposal, calculated live
-// from the data saved in this browser.
+// from the shared database when the backend is on, else from this browser.
+import { serverEnabled } from '../lib/server.js'
 import { STATUS, DELIVERY, COURIER_FEE } from '../data/constants.js'
 import { formatPKR, formatDateTime, isolate, formatCount } from '../lib/format.js'
 import PageHeader from '../components/PageHeader.jsx'
@@ -113,8 +114,8 @@ export default function Dashboard({ state }) {
   return (
     <div>
       <PageHeader title="Dashboard">
-        Live numbers from this device. The full project also charts the same records in
-        Looker Studio from Google Sheets.
+        {serverEnabled ? 'Live numbers from everyone using RaastaShare.' : 'Live numbers from this device.'}{' '}
+        The full project also charts the same records in Looker Studio from Google Sheets.
       </PageHeader>
 
       <div className="grid border-y border-line sm:grid-cols-2 lg:grid-cols-4">

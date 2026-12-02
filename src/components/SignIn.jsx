@@ -88,6 +88,12 @@ export default function SignIn() {
         <button type="submit" className="btn btn-primary w-full sm:w-auto" disabled={busy} data-testid="sign-in-submit">
           {busy ? 'Please wait…' : creating ? 'Create account' : 'Sign in'}
         </button>
+        {creating && (
+          <p className="text-sm text-muted" data-testid="sign-up-privacy">
+            By creating an account you agree to how we keep your name, email and posts.{' '}
+            <a href="#/about" className="font-bold text-brand-ink underline underline-offset-2">What we keep</a>
+          </p>
+        )}
       </form>
 
       <p className="mt-4">
