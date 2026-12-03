@@ -26,7 +26,8 @@ const FILTERS = [
   ['all', 'All', () => true],
   ['active', 'In progress', (d) => [DELIVERY.AWAITING_ACCEPT, DELIVERY.AWAITING_PICKUP, DELIVERY.IN_TRANSIT].includes(d.status)],
   ['delivered', 'Delivered', (d) => d.status === DELIVERY.DELIVERED],
-  ['ended', 'Ended', (d) => [DELIVERY.DECLINED, DELIVERY.CANCELLED, DELIVERY.REFUNDED, DELIVERY.DISPUTED].includes(d.status)],
+  ['disputed', 'Dispute open', (d) => d.status === DELIVERY.DISPUTED],
+  ['ended', 'Ended', (d) => [DELIVERY.DECLINED, DELIVERY.CANCELLED, DELIVERY.REFUNDED].includes(d.status)],
 ]
 
 export default function History({ state, profile }) {

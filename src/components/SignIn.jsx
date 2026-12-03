@@ -45,7 +45,7 @@ export default function SignIn() {
         {creating
           ? 'Senders post parcels; carriers post trips. You can use a different account for each.'
           : 'Sign in to send a parcel, offer space on a trip, or follow a delivery.'}
-        {' '}The accounts are real. Trips, codes and payments are simulated: no money moves and no parcel is carried.
+        {' '}Accounts are real. Trips, codes and payments are simulated: posting a trip commits you to nothing, no money moves and no parcel is carried.
       </PageHeader>
 
       <form onSubmit={handleSubmit} noValidate className="card max-w-md space-y-4">

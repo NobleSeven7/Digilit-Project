@@ -67,7 +67,7 @@ function Metric({ label, value, note, testId }) {
   )
 }
 
-export default function Dashboard({ state }) {
+export default function Dashboard({ state, profile, setProfile }) {
   const { shipments, journeys, deliveries } = state
 
   // Matches = carrier requests that were not declined or cancelled.
@@ -106,7 +106,7 @@ export default function Dashboard({ state }) {
   // What needs a person, each with a link to the trip it is about. Oldest
   // problems are not hidden: the list is only these, in this order.
   const routeOf = (s) => `${s.origin} to ${s.destination}`
-  const attention = [
+  const allAttention = [
     ...deliveries.filter((d) => d.status === DELIVERY.DISPUTED).map((d) => {
       const s = shipments.find((x) => x.id === d.shipmentId)
       return { key: `d${d.id}`, route: routeOf(s), why: `Payment of ${formatPKR(d.price)} is frozen. An admin must settle the dispute.`, href: `#/delivery/${d.id}`, tag: 'Disputed' }
@@ -122,6 +122,20 @@ export default function Dashboard({ state }) {
       return { key: `w${d.id}`, route: routeOf(s), why: 'Waiting for the sender and carrier to both accept.', href: `#/delivery/${d.id}`, tag: 'Awaiting acceptance' }
     }),
   ]
+  // With real accounts (setProfile is null) a person who is not the admin sees
+  // only the cases on their own parcels and trips; the admin sees every case.
+  // In the demo everyone is fictional, so the whole list is shown.
+  const ownOnly = !setProfile && !profile?.isAdmin
+  const involvesMe = (id, kind) => {
+    const d = kind === 'delivery' ? deliveries.find((x) => String(x.id) === id) : null
+    const sid = kind === 'delivery' ? d?.shipmentId : id
+    const s = shipments.find((x) => String(x.id) === String(sid))
+    const j = d ? journeys.find((x) => x.id === d.journeyId) : null
+    return s?.senderName === profile?.name || j?.carrierName === profile?.name
+  }
+  const attention = ownOnly
+    ? allAttention.filter((a) => involvesMe(a.key.slice(1), a.key[0] === 'd' || a.key[0] === 'w' ? 'delivery' : 'shipment'))
+    : allAttention
 
   // The four newest deliveries, as small route cards.
   const recent = [...deliveries].reverse().slice(0, 4).map((d) => ({
@@ -166,13 +180,13 @@ export default function Dashboard({ state }) {
           note="Every request posted by a sender." />
         <Metric label="Matches" value={formatCount(matches.length)} testId="metric-matches"
           note={`${formatCount(completed.length)} delivered and paid so far.`} />
-        <Metric label="Average matching time" testId="metric-time"
+        <Metric label="Time to show carrier results" testId="metric-time"
           value={timed.length === 0 ? '—'
             : averageMs < 1000 ? `${Math.round(averageMs * 10) / 10} ms` : `${Math.round(averageMs / 100) / 10} s`}
           note={timed.length === 0 ? 'No matches yet, so nothing to measure.'
             : averageMs < 60000 ? 'From posting to ranked results, well inside the 1\u2011minute target.'
               : 'From posting to ranked results. The target is under 1 minute.'} />
-        {/* No completed delivery yet: a dash, like Average matching time,
+        {/* No completed delivery yet: a dash, like Time to show carrier results,
             instead of "PKR 0 … over 0 completed deliveries" */}
         <Metric label="Cost saved" value={completed.length ? formatPKR(costSaved) : '—'} testId="metric-saved"
           note={completed.length === 0

@@ -152,7 +152,7 @@ export default function About() {
           {serverEnabled
             ? <>To have your account or anything you posted deleted from the database, contact the RaastaShare team through the course. </>
             : <><strong>&ldquo;Reset demo data&rdquo;</strong>, at the bottom of every page, clears everything saved in this browser. </>}
-          To have something removed from the team&rsquo;s Google Sheet,
+          If you used the connected public version, to have something removed from the team&rsquo;s Google Sheet,
           contact the RaastaShare team through the course. The Sheet is used only for this project.
         </p>
       </Topic>
