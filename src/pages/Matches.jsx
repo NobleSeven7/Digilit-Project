@@ -7,6 +7,7 @@ import { calculatePrice, calculateSaving } from '../lib/pricing.js'
 import { goTo } from '../lib/navigation.js'
 import { wasJustPosted, clearJustPosted } from '../lib/motion.js'
 import { startDelivery } from '../lib/delivery.js'
+import { isSenderOf } from '../lib/access.js'
 import { formatPKR, formatDateTime, pickerLabels, buttonName, vehicleLabel } from '../lib/format.js'
 import PageHeader from '../components/PageHeader.jsx'
 import { codeOf } from '../components/RouteCodes.jsx'
@@ -244,7 +245,7 @@ export default function Matches({ state, save, id, profile, setProfile }) {
   const [opened, setOpened] = useState([])
 
   // Newest shipments first in the picker, the signed-in sender's own first.
-  const isMine = (s) => profile.role === 'sender' && s.senderName === profile.name
+  const isMine = (s) => isSenderOf(profile, s)
   const shipments = [...state.shipments].reverse()
   const mine = shipments.filter(isMine)
   const others = shipments.filter((s) => !isMine(s))

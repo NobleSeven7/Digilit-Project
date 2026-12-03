@@ -2,6 +2,7 @@
 // from the data saved in this browser.
 import { STATUS, DELIVERY, COURIER_FEE, FLAG_AFTER_HOURS } from '../data/constants.js'
 import { formatPKR, formatDateTime, isolate, formatCount } from '../lib/format.js'
+import { visibleDeliveries, visibleShipments, recentDeliveries } from '../lib/access.js'
 import PageHeader from '../components/PageHeader.jsx'
 import StatusBadge, { statusTone } from '../components/StatusBadge.jsx'
 import RouteCodes from '../components/RouteCodes.jsx'
@@ -109,36 +110,29 @@ export default function Dashboard({ state, profile, setProfile }) {
   const allAttention = [
     ...deliveries.filter((d) => d.status === DELIVERY.DISPUTED).map((d) => {
       const s = shipments.find((x) => x.id === d.shipmentId)
-      return { key: `d${d.id}`, route: routeOf(s), why: `Payment of ${formatPKR(d.price)} is frozen. An admin must settle the dispute.`, href: `#/delivery/${d.id}`, tag: 'Disputed' }
+      return { key: `d${d.id}`, id: d.id, route: routeOf(s), why: `Payment of ${formatPKR(d.price)} is frozen. An admin must settle the dispute.`, href: `#/delivery/${d.id}`, tag: 'Disputed' }
     }),
     ...shipments.filter((s) => s.status === STATUS.FLAGGED).map((s) => (
-      { key: `f${s.id}`, route: routeOf(s), why: `No carrier fit for ${FLAG_AFTER_HOURS} hours. An admin has been asked to look.`, href: `#/matches/${s.id}`, tag: 'Flagged' })),
+      { key: `f${s.id}`, id: s.id, route: routeOf(s), why: `No carrier fit for ${FLAG_AFTER_HOURS} hours. An admin has been asked to look.`, href: `#/matches/${s.id}`, tag: 'Flagged' })),
     ...shipments.filter((s) => s.aiFlag === 'pending' && s.status !== STATUS.CANCELLED).map((s) => (
-      { key: `a${s.id}`, route: routeOf(s), why: 'The item check says it may be prohibited. An admin reviews it before carriers can see it.', href: `#/matches/${s.id}`, tag: 'Needs review' })),
+      { key: `a${s.id}`, id: s.id, route: routeOf(s), why: 'The item check says it may be prohibited. An admin reviews it before carriers can see it.', href: `#/matches/${s.id}`, tag: 'Needs review' })),
     ...shipments.filter((s) => s.status === STATUS.RETRYING).map((s) => (
-      { key: `r${s.id}`, route: routeOf(s), why: 'No carrier fits yet. The app keeps checking.', href: `#/matches/${s.id}`, tag: 'Waiting for a carrier' })),
+      { key: `r${s.id}`, id: s.id, route: routeOf(s), why: 'No carrier fits yet. The app keeps checking.', href: `#/matches/${s.id}`, tag: 'Waiting for a carrier' })),
     ...deliveries.filter((d) => d.status === DELIVERY.AWAITING_ACCEPT).map((d) => {
       const s = shipments.find((x) => x.id === d.shipmentId)
-      return { key: `w${d.id}`, route: routeOf(s), why: 'Waiting for the sender and carrier to both accept.', href: `#/delivery/${d.id}`, tag: 'Awaiting acceptance' }
+      return { key: `w${d.id}`, id: d.id, route: routeOf(s), why: 'Waiting for the sender and carrier to both accept.', href: `#/delivery/${d.id}`, tag: 'Awaiting acceptance' }
     }),
   ]
-  // With real accounts (setProfile is null) a person who is not the admin sees
-  // only the cases on their own parcels and trips; the admin sees every case.
-  // In the demo everyone is fictional, so the whole list is shown.
-  const ownOnly = !setProfile && !profile?.isAdmin
-  const involvesMe = (id, kind) => {
-    const d = kind === 'delivery' ? deliveries.find((x) => String(x.id) === id) : null
-    const sid = kind === 'delivery' ? d?.shipmentId : id
-    const s = shipments.find((x) => String(x.id) === String(sid))
-    const j = d ? journeys.find((x) => x.id === d.journeyId) : null
-    return s?.senderName === profile?.name || j?.carrierName === profile?.name
-  }
-  const attention = ownOnly
-    ? allAttention.filter((a) => involvesMe(a.key.slice(1), a.key[0] === 'd' || a.key[0] === 'w' ? 'delivery' : 'shipment'))
-    : allAttention
+  // With real accounts (setProfile is null) a person who is not the admin
+  // sees only the cases on deliveries and parcels they take part in, matched
+  // by account id; the admin and the demo see every case.
+  const seeShipments = new Set(visibleShipments(state, profile, setProfile).map((s) => s.id))
+  const seeDeliveries = new Set(visibleDeliveries(state, profile, setProfile).map((d) => d.id))
+  const attention = allAttention.filter((a) => (a.key[0] === 'd' || a.key[0] === 'w'
+    ? seeDeliveries.has(a.id) : seeShipments.has(a.id)))
 
   // The four newest deliveries, as small route cards.
-  const recent = [...deliveries].reverse().slice(0, 4).map((d) => ({
+  const recent = recentDeliveries(state, profile, setProfile, 4).map((d) => ({
     d,
     s: shipments.find((x) => x.id === d.shipmentId),
     j: journeys.find((x) => x.id === d.journeyId),
@@ -175,6 +169,7 @@ export default function Dashboard({ state, profile, setProfile }) {
       </section>
 
       <h2 className="mt-10 text-xl font-bold">The numbers so far</h2>
+      <p className="mt-1 text-muted" data-testid="totals-scope">These totals count every parcel, trip and delivery in RaastaShare, not only yours.</p>
       <div className="mt-2 grid border-y border-line sm:grid-cols-2 lg:grid-cols-4">
         <Metric label="Total shipments" value={formatCount(shipments.length)} testId="metric-shipments"
           note="Every request posted by a sender." />

@@ -8,6 +8,7 @@ import PageHeader from '../components/PageHeader.jsx'
 import RouteCodes from '../components/RouteCodes.jsx'
 import StatusBadge from '../components/StatusBadge.jsx'
 import { StarRow } from '../components/Stars.jsx'
+import { isSenderOf, isCarrierOf } from '../lib/access.js'
 
 // One total at the top, like the Dashboard's numbers but smaller.
 function Total({ label, value, note, testId }) {
@@ -36,8 +37,8 @@ export default function History({ state, profile }) {
   const { shipments, journeys, deliveries, ratings } = state
 
   // The person's own parcels (sender) or trips (carrier), and their deliveries.
-  const mineShipments = shipments.filter((s) => s.senderName === profile.name)
-  const mineJourneys = journeys.filter((j) => j.carrierName === profile.name)
+  const mineShipments = shipments.filter((s) => isSenderOf(profile, s))
+  const mineJourneys = journeys.filter((j) => isCarrierOf(profile, j))
   const mineIds = new Set((isSender ? mineShipments : mineJourneys).map((x) => x.id))
   const mine = [...deliveries].reverse() // newest first
     .filter((d) => mineIds.has(isSender ? d.shipmentId : d.journeyId))
