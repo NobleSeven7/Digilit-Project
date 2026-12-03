@@ -15,7 +15,7 @@ import RuleCheck from '../components/RuleCheck.jsx'
 import StatusBadge from '../components/StatusBadge.jsx'
 import { VehicleIcon, ChevronDownIcon } from '../components/Icons.jsx'
 import posthog, { posthogEnabled } from '../lib/posthog.js'
-import { ratingOf } from '../lib/ratings.js'
+import { ratingForCarrier } from '../lib/ratings.js'
 import { StarRow } from '../components/Stars.jsx'
 
 // The score out of 100, with a small bar that fills to the same amount.
@@ -404,7 +404,7 @@ export default function Matches({ state, save, id, profile, setProfile }) {
                 <CarrierCard key={result.journey.id} result={result} rank={index + 1} wave={wave.on}
                   shipment={shipment} canRequest={canRequest} onRequest={handleRequest}
                   reason={rankReason(shipment, result, offered[0])}
-                  rating={ratingOf(result.journey.carrierName, state.ratings)} />
+                  rating={ratingForCarrier(result.journey, state, !setProfile)} />
               ))}
             </ol>
             {shownOffered.length < offered.length && (
@@ -438,7 +438,7 @@ export default function Matches({ state, save, id, profile, setProfile }) {
           <ul className="space-y-4">
             {shownOthers.map((result) => (
               <CarrierCard key={result.journey.id} result={result} shipment={shipment} declined={result.declined}
-                rating={ratingOf(result.journey.carrierName, state.ratings)} />
+                rating={ratingForCarrier(result.journey, state, !setProfile)} />
             ))}
           </ul>
           {shownOthers.length < notAvailable.length && (

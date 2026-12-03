@@ -28,6 +28,22 @@ export function ratingReceived(profile, state) {
   return averageOf(fromOtherSide)
 }
 
+// The rating shown on a carrier's card (Matches). With real accounts (live)
+// it is the ratings senders left on deliveries of that carrier's account, found
+// by the carrier's account id, so it equals what that carrier sees in History.
+// A live trip with no carrier id shows no ratings rather than borrowing a
+// same-name carrier's score. In the demo the people have no ids, so the
+// fictional name is used, as before.
+export function ratingForCarrier(journey, state, live) {
+  if (!live) return ratingOf(journey.carrierName, state.ratings)
+  if (!journey.carrierId) return averageOf([])
+  const onTheirs = new Set(state.deliveries.filter((d) => {
+    const j = state.journeys.find((x) => x.id === d.journeyId)
+    return j?.carrierId === journey.carrierId
+  }).map((d) => d.id))
+  return averageOf((state.ratings || []).filter((r) => onTheirs.has(r.deliveryId) && r.raterRole === 'sender'))
+}
+
 // The rating one person left on one delivery, or undefined.
 export const ratingBy = (ratings, deliveryId, raterRole) =>
   (ratings || []).find((r) => r.deliveryId === deliveryId && r.raterRole === raterRole)
