@@ -26,7 +26,7 @@ export default function RuleCheck({ rule }) {
         <p className="stamp">
           {rule.label}: <span className={rule.pass ? 'text-brand-ink' : 'text-fail'}>{rule.pass ? 'Pass' : 'Fail'}</span>
         </p>
-        <p className="text-sm text-ink/80">{rule.detail}</p>
+        <p className={`text-sm ${rule.pass ? 'text-ink/80' : 'text-ink'}`}>{rule.detail}</p>
       </div>
     </li>
   )

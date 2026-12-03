@@ -89,6 +89,37 @@ export function calculateScore(shipment, journey) {
   return { timeBuffer, capacityFit, total: timeBuffer + capacityFit }
 }
 
+// ---- Why this carrier is where it is in the ranking ---------------------
+// A short sentence built from the same two numbers calculateScore adds up, so
+// it can never disagree with the score. The best match says what earned its
+// place; the others say what put them behind it (or that they tie with it).
+function hoursText(hours) {
+  const rounded = Math.round(hours * 10) / 10
+  return `${rounded} ${rounded === 1 ? 'hour' : 'hours'}`
+}
+
+export function rankReason(shipment, result, leader) {
+  const { journey, score } = result
+  const before = hoursText((new Date(shipment.deadline) - new Date(journey.departure)) / HOUR_MS)
+  const fit = `your ${shipment.weightKg} kg fills ${Math.round((shipment.weightKg / journey.spareKg) * 100)}% of its ${journey.spareKg} kg spare`
+  if (!leader || leader === result) {
+    return `Highest score. Leaves ${before} before your deadline, and ${fit}.`
+  }
+  // Equal totals are a tie, whatever the two parts were: the ranking then
+  // goes by departure time (see findMatches). Totals that only look equal once
+  // rounded are not a tie, and say so.
+  if (score.total === leader.score.total) {
+    return `Same score as ${leader.journey.carrierName}, so it is listed by departure time.`
+  }
+  if (Math.round(score.total) === Math.round(leader.score.total)) {
+    return `Ranked just below ${leader.journey.carrierName}: the scores differ by less than 1 point.`
+  }
+  const behind = []
+  if (score.timeBuffer < leader.score.timeBuffer) behind.push(`it leaves ${before} before your deadline, under the ${TIME_BUFFER_HOURS} hours for full time points`)
+  if (score.capacityFit < leader.score.capacityFit) behind.push(fit)
+  return `Ranked lower: ${behind.join(', and ')}.`
+}
+
 // ---- Putting it together -----------------------------------------------
 
 // Check ONE carrier journey against a shipment.
