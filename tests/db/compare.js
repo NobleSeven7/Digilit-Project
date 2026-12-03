@@ -104,14 +104,18 @@ function compareAll(scenario) {
   return { oldTotals, oldSpace, oldRatings }
 }
 
-// Signed-out visitors (the "anon" role) must be refused.
+// Signed-out visitors (the "anon" role) must have no execute privilege, and the
+// refusal must be "permission denied" (SQLSTATE 42501), not just any error.
+const FUNCTIONS = ['trip_space()', 'waiting_parcels()', 'carrier_ratings()', 'dashboard_totals()']
 function anonRefused() {
-  for (const call of ['trip_space()', 'waiting_parcels()', 'carrier_ratings()', 'dashboard_totals()']) {
-    let refused = false
-    try { run(`begin; set local role anon; select * from public.${call}; rollback;`) } catch { refused = true }
-    assert.ok(refused, `anon was allowed to call ${call}`)
+  for (const call of FUNCTIONS) {
+    assert.equal(run(`select has_function_privilege('anon', 'public.${call}', 'execute');`).trim(), 'f', `anon has EXECUTE on ${call}`)
+    assert.equal(run(`select has_function_privilege('authenticated', 'public.${call}', 'execute');`).trim(), 't', `authenticated lacks EXECUTE on ${call}`)
+    let error = ''
+    try { run(`\\set VERBOSITY sqlstate\nbegin; set local role anon; select * from public.${call}; rollback;`) } catch (e) { error = String(e.stderr) }
+    assert.match(error, /42501/, `anon call to ${call} was not refused with SQLSTATE 42501: ${error || 'allowed'}`)
   }
-  ok('signed-out visitors are refused on all four functions')
+  ok('signed-out visitors: no EXECUTE on the four functions, calls refused with SQLSTATE 42501')
 }
 
 // ---- Scenario 1: no data at all ----------------------------------------------

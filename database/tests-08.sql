@@ -23,6 +23,15 @@ begin
   begin execute statement; exception when others then raise notice 'PASS (refused): %', label; return; end;
   raise exception 'FAIL: "%" was allowed but must be refused', label;
 end $$;
+-- The call must be refused for lack of privilege: SQLSTATE 42501 and nothing
+-- else (any other error would hide a real fault behind a pass).
+create function pg_temp.refused_42501(label text, statement text) returns void language plpgsql as $$
+begin
+  begin execute statement;
+  exception when insufficient_privilege then raise notice 'PASS (42501): %', label; return;
+  end;
+  raise exception 'FAIL: "%" was allowed but must be refused', label;
+end $$;
 -- The column names a query returns, sorted, as one text.
 create function pg_temp.columns(statement text) returns text language plpgsql as $$
 declare r jsonb;
@@ -62,11 +71,16 @@ insert into ratings (id, delivery_id, rater_id, rater_role, rater_name, rated_na
   ('rt-r1', 'rt-d1', '00000000-0000-4000-8000-0000000b0001', 'sender', 'Read test sender', 'Read test carrier', 4, 'A private comment');
 
 -- ---- Signed-out visitors ---------------------------------------------------------
+-- No execute privilege for anon (through PUBLIC or directly), and yes for signed-in users.
+select pg_temp.check('anon lacks EXECUTE on ' || f, not has_function_privilege('anon', 'public.' || f, 'execute'))
+  from unnest(array['trip_space()', 'waiting_parcels()', 'carrier_ratings()', 'dashboard_totals()']) f;
+select pg_temp.check('authenticated has EXECUTE on ' || f, has_function_privilege('authenticated', 'public.' || f, 'execute'))
+  from unnest(array['trip_space()', 'waiting_parcels()', 'carrier_ratings()', 'dashboard_totals()']) f;
 set local role anon;
-select pg_temp.refused('signed-out: trip_space', 'select * from public.trip_space()');
-select pg_temp.refused('signed-out: waiting_parcels', 'select * from public.waiting_parcels()');
-select pg_temp.refused('signed-out: carrier_ratings', 'select * from public.carrier_ratings()');
-select pg_temp.refused('signed-out: dashboard_totals', 'select public.dashboard_totals()');
+select pg_temp.refused_42501('signed-out: trip_space', 'select * from public.trip_space()');
+select pg_temp.refused_42501('signed-out: waiting_parcels', 'select * from public.waiting_parcels()');
+select pg_temp.refused_42501('signed-out: carrier_ratings', 'select * from public.carrier_ratings()');
+select pg_temp.refused_42501('signed-out: dashboard_totals', 'select public.dashboard_totals()');
 reset role;
 
 -- ---- A sender ---------------------------------------------------------------------

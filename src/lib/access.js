@@ -17,6 +17,19 @@ export const isCarrierOf = (profile, journey) => Boolean(profile && journey)
   && profile.role === 'carrier'
   && (profile.id ? journey.carrierId === profile.id : journey.carrierName === profile.name)
 
+// A carrier does not see the sender's name on an offer the carrier made
+// until the sender accepts it. A request the sender sent shows the name: the
+// sender chose that carrier. Creating a delivery does not mean the sender
+// accepted, and the data does not yet record who started it, so the offer is
+// recognised by "the carrier has accepted, the sender has not". (A carrier who
+// accepts a sender's request first is hidden the same way until the sender
+// accepts; the safe side. Phase C can store the starter.) The admin and the
+// sender always see the name.
+export const hidesSenderName = (profile, delivery) => Boolean(profile) && Boolean(delivery)
+  && profile.role === 'carrier' && !profile.isAdmin
+  && !delivery.senderAccepted && Boolean(delivery.carrierAccepted)
+export const SENDER_HIDDEN = 'the sender'
+
 // Is this person the sender or the carrier of the delivery?
 export function takesPartIn(profile, delivery, state) {
   const shipment = state.shipments.find((s) => s.id === delivery.shipmentId)

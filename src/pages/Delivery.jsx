@@ -23,7 +23,7 @@ import ParcelPass from '../components/ParcelPass.jsx'
 import DeliveryChat from '../components/DeliveryChat.jsx'
 import PhotoProof from '../components/PhotoProof.jsx'
 import RatingForm from '../components/RatingForm.jsx'
-import { isSenderOf, isCarrierOf, deliveryChoices } from '../lib/access.js'
+import { isSenderOf, isCarrierOf, deliveryChoices, hidesSenderName, SENDER_HIDDEN } from '../lib/access.js'
 
 // Reasons a sender or carrier can give when reporting a problem.
 const PROBLEMS = [
@@ -299,6 +299,12 @@ export default function Delivery({ state, save, id, profile, setProfile, reload 
   const journey = state.journeys.find((j) => j.id === delivery.journeyId)
   const amount = formatPKR(delivery.price)
 
+  // A carrier's own offer does not show the sender's name until the sender has
+  // accepted; a request the sender sent shows it. "shown" is for the screen;
+  // "shipment" keeps the real name for actions.
+  const hideSender = hidesSenderName(profile, delivery)
+  const shown = hideSender ? { ...shipment, senderName: SENDER_HIDDEN } : shipment
+
   // Is the signed-in demo person one of the two people in this delivery?
   const isSender = isSenderOf(profile, shipment)
   const isCarrier = isCarrierOf(profile, journey)
@@ -412,7 +418,7 @@ export default function Delivery({ state, save, id, profile, setProfile, reload 
 
   // One line saying who acts next, so it is clear whose turn it is.
   function nextStep() {
-    const sender = isolate(shipment.senderName)
+    const sender = isolate(shown.senderName)
     const carrier = isolate(journey.carrierName)
     switch (delivery.status) {
       case DELIVERY.AWAITING_ACCEPT: {
@@ -634,7 +640,7 @@ export default function Delivery({ state, save, id, profile, setProfile, reload 
   const cancelling = cancellingFor === delivery.id
   const takesPart = isSender || isCarrier
   const chatMessages = state.messages.filter((m) => m.deliveryId === delivery.id)
-  const people = `${isolate(shipment.senderName)} and ${isolate(journey.carrierName)}`
+  const people = `${isolate(shown.senderName)} and ${isolate(journey.carrierName)}`
   const photosShown = [DELIVERY.AWAITING_PICKUP, DELIVERY.IN_TRANSIT, DELIVERY.DELIVERED,
     DELIVERY.DISPUTED, DELIVERY.REFUNDED].includes(delivery.status)
 
@@ -661,7 +667,7 @@ export default function Delivery({ state, save, id, profile, setProfile, reload 
           )}
         </select>
         <p className="hint" data-testid="delivery-details">
-          Sent by {shipmentOf(delivery).senderName}, started {formatShort(delivery.createdAt)}. {delivery.status}.
+          Sent by {hidesSenderName(profile, delivery) ? SENDER_HIDDEN : shipmentOf(delivery).senderName}, started {formatShort(delivery.createdAt)}. {delivery.status}.
         </p>
       </div>
 
@@ -678,11 +684,11 @@ export default function Delivery({ state, save, id, profile, setProfile, reload 
               showCurrent={STILL_MOVING.includes(delivery.status)}
               problem={delivery.status === DELIVERY.DISPUTED} />
             <p className="mt-4 text-muted">
-              {shipment.weightKg} kg {shipment.itemType.toLowerCase()} from {isolate(shipment.senderName)},
+              {shipment.weightKg} kg {shipment.itemType.toLowerCase()} from {isolate(shown.senderName)},
               carried by {isolate(journey.carrierName)} {travelBy(journey.vehicleType)}, departing {formatDateTime(journey.departure)}.
             </p>
             {/* Whose turn it is sits at the top of the list */}
-            <SoFar events={happened({ delivery, shipment, journey, amount })} next={next}
+            <SoFar events={happened({ delivery, shipment: shown, journey, amount })} next={next}
               live={STILL_MOVING.includes(delivery.status)} />
           </section>
 
@@ -713,7 +719,7 @@ export default function Delivery({ state, save, id, profile, setProfile, reload 
               <div className="mt-4 space-y-3">
                 {/* The sender's row: only the sender can accept here */}
                 <div className="flex flex-wrap items-center justify-between gap-3 rounded-control bg-sunk px-3 py-3">
-                  <p><strong>{shipment.senderName}</strong> (sender)</p>
+                  <p>{hideSender ? <strong>Sender</strong> : <><strong>{shipment.senderName}</strong> (sender)</>}</p>
                   {delivery.senderAccepted ? <AcceptedBadge animate={justAccepted('sender')} />
                     : isSender ? (
                       <button type="button" className="btn btn-primary" data-testid="accept-sender"
@@ -721,10 +727,10 @@ export default function Delivery({ state, save, id, profile, setProfile, reload 
                     ) : setProfile ? (
                       <button type="button" className="btn btn-secondary" data-testid="switch-to-sender"
                         onClick={() => setProfile({ role: 'sender', name: shipment.senderName })}>
-                        Switch to {buttonName(shipment.senderName, 'the sender')}
+                        Switch to {buttonName(shown.senderName, 'the sender')}
                       </button>
                     ) : (
-                      <p className="text-muted" data-testid="waiting-sender">Waiting for {shipment.senderName}</p>
+                      <p className="text-muted" data-testid="waiting-sender">Waiting for {shown.senderName}</p>
                     )}
                 </div>
                 {/* The carrier's row: only the carrier can accept or decline here */}

@@ -3,7 +3,7 @@
 import { STATUS, DELIVERY, COURIER_FEE, FLAG_AFTER_HOURS } from '../data/constants.js'
 import { formatPKR, formatDateTime, isolate, formatCount } from '../lib/format.js'
 import { dashboardTotalsFrom } from '../lib/summaries.js'
-import { visibleDeliveries, visibleShipments, recentDeliveries } from '../lib/access.js'
+import { visibleDeliveries, visibleShipments, recentDeliveries, hidesSenderName, SENDER_HIDDEN } from '../lib/access.js'
 import PageHeader from '../components/PageHeader.jsx'
 import StatusBadge, { statusTone } from '../components/StatusBadge.jsx'
 import RouteCodes from '../components/RouteCodes.jsx'
@@ -234,7 +234,7 @@ export default function Dashboard({ state, profile, setProfile }) {
                     <span className="absolute -top-0.5 right-0 size-3 rounded-full border-2 border-ink/60 bg-surface" />
                   </div>
                   <p className="mt-3 text-sm text-muted">
-                    {s.weightKg} kg from {isolate(s.senderName)}, carried by {isolate(j.carrierName)}.{' '}
+                    {s.weightKg} kg from {isolate(hidesSenderName(profile, d) ? SENDER_HIDDEN : s.senderName)}, carried by {isolate(j.carrierName)}.{' '}
                     {d.deliveredAt ? `Delivered ${formatDateTime(d.deliveredAt)}.` : ''}
                   </p>
                   <div className="mt-2 flex flex-wrap items-center justify-between gap-2">

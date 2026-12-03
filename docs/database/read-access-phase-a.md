@@ -75,6 +75,8 @@ I also broke the SQL on purpose (wrong savings divisor, a missing booked status)
 ## What phase A does not do
 
 - **Broad reads remain.** Until phase B, any signed-in account can still read every trip, parcel, delivery and rating (including rating comments) through the API. Hiding the sender's name on the Carry page is a screen change only.
+- **When a carrier sees the sender's name (screen rule, `hidesSenderName` in `src/lib/access.js`).** A request the sender sent shows the name to that carrier, on Delivery and in the Carry request ("Ayesha Khan asked you to carry"). A carrier's own offer hides it everywhere on screen (Delivery, including the "Next: the sender accepts" line and the switch button, History, Dashboard recent deliveries) until the sender accepts. Admins and the sender always see it. Both directions have screen tests (e2e 28 and 29). Waiting parcels never show it.
+- **This is also a screen rule, not a database rule.** Until phase B the name can still be read through the API.
 - Rating comments become participant and admin only in phase B, with the rating read rule.
 - The table rules are not touched in this PR.
 
@@ -96,6 +98,8 @@ end $$;
 create trigger mark_carriers_found after insert on public.journeys
   for each row execute function public.mark_carriers_found();
 ```
+
+**Phase C note: creating a delivery does not mean the sender accepted.** When a sender requests a carrier, the delivery is created with both accept flags false. The app has no stored "who started this", so today a carrier's offer is recognised as "carrier accepted, sender not yet". Side effect: a carrier who accepts a sender's request before the sender has accepted is hidden the same way until the sender accepts (the safe side). Phase C should store the starter (for example a `started_by` column set by a server function) and have the name rule use it, instead of inferring it from the accept flags.
 
 **Separate fix: overbooking.** `guard_delivery` checks the trip's posted space (`spare_kg`), not the space already
 booked, so two senders can overbook a trip at the same moment. Sketch, inside the new-delivery check:

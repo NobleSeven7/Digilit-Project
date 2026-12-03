@@ -54,8 +54,11 @@ function openJourneys(state, carrierName) {
 // fit, and parcels that do not (with the rules checked).
 function parcelsFor(state, journey, profile) {
   // Requests a sender has sent for this journey that still need an answer.
+  // Only requests this carrier has not answered yet. The carrier's own offers
+  // are waiting for the sender, so they are not listed here.
   const requests = state.deliveries.filter(
-    (d) => d.journeyId === journey.id && d.status === DELIVERY.AWAITING_ACCEPT)
+    (d) => d.journeyId === journey.id && d.status === DELIVERY.AWAITING_ACCEPT
+      && !d.carrierAccepted)
 
   // Check every parcel that is still looking for a carrier against this journey.
   // A parcel the item check marked "possibly prohibited" stays hidden until an
