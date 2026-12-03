@@ -414,44 +414,38 @@ async function main() {
     return `Same city: button off and "${sameNote}"; Lahore to Karachi opened the Send page on ${from} to ${to}, as a sender`
   })
 
-  await runTest(page, 18, 'Home: the map and link follow the route finder', 'A reversed route and one without Islamabad each move the map and link; two quick changes leave the last one; tapping a city on the map picks it', async () => {
+  await runTest(page, 18, 'Home: the headline, phone and link follow the route finder', 'A reversed route and one without Islamabad each change the headline, the phone and the link; two quick changes leave the last one', async () => {
     await page.goto(APP_URL + '#/home')
     const shown = () => page.evaluate(() => ({
-      map: document.querySelector('[data-testid="hero-map"]').dataset.route,
+      headline: document.querySelector('[data-testid="hero"] h1').textContent,
+      phone: document.querySelector('.hero-phone').getAttribute('aria-label'),
       link: document.querySelector('[data-testid="picker-go"]')?.getAttribute('href'),
-      roads: document.querySelectorAll('[data-testid="map-road"]').length,
     }))
     // Reversed: Lahore to Islamabad
     await page.selectOption('[data-testid="picker-from"]', 'Lahore')
     await page.selectOption('[data-testid="picker-to"]', 'Islamabad')
     let s = await shown()
-    check(s.map === 'LHE-ISB' && s.link === '#/sender/LHE-ISB', `Reversed route shows ${JSON.stringify(s)}`)
+    check(s.link === '#/sender/LHE-ISB' && s.headline.endsWith('Islamabad') && s.phone.includes('Lahore to Islamabad'), `Reversed route shows ${JSON.stringify(s)}`)
     // Neither end is Islamabad: Multan to Quetta.
     await page.selectOption('[data-testid="picker-from"]', 'Multan')
     await page.selectOption('[data-testid="picker-to"]', 'Quetta')
     s = await shown()
-    check(s.map === 'MUX-UET' && s.link === '#/sender/MUX-UET', `Multan to Quetta shows ${JSON.stringify(s)}`)
-    // Two changes straight after each other: the last one wins, one road drawn
+    check(s.link === '#/sender/MUX-UET' && s.headline.endsWith('Quetta') && s.phone.includes('Multan to Quetta'), `Multan to Quetta shows ${JSON.stringify(s)}`)
+    // Two changes straight after each other: the last one wins
     await page.evaluate(() => {
       const to = document.querySelector('[data-testid="picker-to"]')
       const setValue = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set
       for (const city of ['Karachi', 'Peshawar']) { setValue.call(to, city); to.dispatchEvent(new Event('change', { bubbles: true })) }
     })
     s = await shown()
-    check(s.map === 'MUX-PEW' && s.link === '#/sender/MUX-PEW' && s.roads === 1, `After two quick changes: ${JSON.stringify(s)}`)
-    // Idea 26: tapping a city on the map makes it the "To" city
-    await page.click('[data-testid="map-city-KHI"]')
-    s = await shown()
-    const pickedTo = await page.inputValue('[data-testid="picker-to"]')
-    check(s.map === 'MUX-KHI' && pickedTo === 'Karachi', `Tapping Karachi on the map shows ${JSON.stringify(s)}, To is ${pickedTo}`)
-    await page.click('[data-testid="map-city-PEW"]')
+    check(s.link === '#/sender/MUX-PEW' && s.headline.endsWith('Peshawar') && s.phone.includes('Multan to Peshawar'), `After two quick changes: ${JSON.stringify(s)}`)
     await page.click('[data-testid="picker-go"]')
     await page.waitForSelector('#origin')
     const from = await page.inputValue('#origin')
     const to = await page.inputValue('#destination')
     check(from === 'Multan' && to === 'Peshawar', `Find a carrier opened the Send page on ${from} to ${to}`)
     await shot('test-18-home-route-follows.png')
-    return `Map and link showed LHE-ISB, then MUX-UET, then MUX-PEW after two quick changes, MUX-KHI after tapping Karachi on the map; Send page opened on ${from} to ${to}`
+    return `Headline, phone and link showed LHE-ISB, then MUX-UET, then MUX-PEW after two quick changes; Send page opened on ${from} to ${to}`
   })
 
   await runTest(page, 19, 'Sender and carrier message each other', 'Both see the messages; another person cannot', async () => {
@@ -570,43 +564,32 @@ async function main() {
     return `Manifest "${manifest.name}" (${manifest.icons.length} icons); service worker active for ${scope}`
   })
 
-  await runTest(page, 26, 'Home: the headline city and "Leaving from"', 'The headline city moves on by itself and the map follows, then stops once the finder is used; picking a city redraws the route list from it', async () => {
+  await runTest(page, 26, 'Home: "Leaving from" in Routes we cover', 'Picking a city redraws the route list from it', async () => {
     await page.goto(APP_URL + '#/home')
-    const hero = () => page.evaluate(() => ({
-      city: document.querySelector('[data-testid="hero-city"]').textContent,
-      map: document.querySelector('[data-testid="hero-map"]').dataset.route,
-    }))
-    // Idea 38: the city moves on every 4 seconds (a little longer on a first visit)
-    const first = await hero()
-    await page.waitForFunction((c) => document.querySelector('[data-testid="hero-city"]').textContent !== c, first.city, { timeout: 9000 })
-    const moved = await hero()
-    const code = moved.map.split('-')[1]
-    check(moved.map.startsWith('ISB-') && code === { Lahore: 'LHE', Karachi: 'KHI', Peshawar: 'PEW', Faisalabad: 'LYP', Multan: 'MUX', Quetta: 'UET', Rawalpindi: 'RWP' }[moved.city],
-      `After waiting the headline says ${moved.city} and the map shows ${moved.map}`)
-    // Tabbing into the finder stops it for good
-    await page.focus('[data-testid="picker-to"]')
-    const held = await hero()
-    await page.waitForTimeout(5000)
-    const after = await hero()
-    check(after.city === held.city && after.map === held.map, `Still moving after the finder was used: ${held.city} then ${after.city}`)
-    // Idea 40: start "Routes we cover" from Lahore
     await page.click('[data-testid="leaving-LHE"]')
     const links = await page.locator('[data-testid="route-link"]').evaluateAll((a) => a.map((x) => x.getAttribute('href')))
     check(links.length === 7 && links.every((h) => h.startsWith('#/sender/LHE-')) && !links.includes('#/sender/LHE-LHE'), `Routes from Lahore: ${links.join(' ')}`)
     check(await page.getAttribute('[data-testid="leaving-LHE"]', 'aria-pressed') === 'true', 'Lahore is not shown as chosen')
-    return `Headline moved from ${first.city} to ${moved.city} (map ${moved.map}) and stayed on ${after.city} after the finder was used; Lahore gave ${links.length} routes from LHE`
+    return `Lahore gave ${links.length} routes from LHE`
   })
 
-  await runTest(page, 27, 'Home: next trip chips on the map', 'Islamabad (where the open sample trips start) gets a chip with its earliest departure; Karachi and Quetta (no open trips) get none', async () => {
-    await page.goto(APP_URL + '#/home')
-    await page.waitForSelector('[data-testid="map-next-trips"]')
-    const chips = await page.locator('[data-testid^="map-next-"]:not([data-testid="map-next-trips"])').evaluateAll((g) => g.map((x) => `${x.dataset.testid.slice(9)} ${x.textContent}`))
-    const isb = chips.find((c) => c.startsWith('ISB '))
-    check(isb && /^ISB (Today|Tomorrow|Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d{1,2}(:\d\d)? (AM|PM)$/.test(isb), `Chips: ${chips.join(', ')}`)
-    check(!chips.some((c) => c.startsWith('KHI ') || c.startsWith('UET ')), `A chip for a city with no open trip: ${chips.join(', ')}`)
-    const said = await page.getAttribute('[data-testid="hero-map"]', 'aria-label')
-    check(said.includes(`Islamabad ${isb.slice(4)}`), `Map description: ${said}`)
-    return `Chips: ${chips.join(', ')}; the map description reads them out`
+  await runTest(page, 27, 'Phone tab bar: who sees what', 'At 390px a sender and a carrier see whole labels in 44px targets, and neither is offered Admin', async () => {
+    const size = page.viewportSize()
+    await page.setViewportSize({ width: 390, height: 844 })
+    const tabs = async (who) => {
+      await page.goto(APP_URL + '#/home')
+      await page.selectOption('#profilePicker', who)
+      return page.locator('nav.tabbar a').evaluateAll((links) => links.map((a) => ({ label: a.textContent.trim(), clipped: a.scrollWidth > a.clientWidth, height: a.getBoundingClientRect().height })))
+    }
+    const sender = await tabs('sender:Ayesha Khan')
+    const carrier = await tabs('carrier:Bilal Ahmed')
+    for (const [who, list] of [['Sender', sender], ['Carrier', carrier]]) {
+      check(list.length <= 5, `${who} has ${list.length} tabs`)
+      check(!list.some((t) => t.label === 'Admin'), `${who} is offered Admin`)
+      check(list.every((t) => !t.clipped && t.height >= 44), `${who} tabs clipped or too small: ${JSON.stringify(list)}`)
+    }
+    await page.setViewportSize(size || { width: 1280, height: 720 })
+    return `Sender: ${sender.map((t) => t.label).join(', ')}; carrier: ${carrier.map((t) => t.label).join(', ')}`
   })
 
   await browser.close()

@@ -8,7 +8,6 @@ import RouteCodes from '../components/RouteCodes.jsx'
 import { findMatches, isAvailable } from '../lib/matching.js'
 import ParcelPass from '../components/ParcelPass.jsx'
 import { createSampleData } from '../data/sampleData.js'
-import HeroMap from '../components/HeroMap.jsx'
 import RouteJoin from '../components/RouteJoin.jsx'
 import { firstWithRole } from '../lib/profile.js'
 import { prefersReducedMotion } from '../lib/motion.js'
@@ -722,7 +721,7 @@ function PinnedFinder({ from, to, onGo }) {
         </p>
         <a href={`#/sender/${CITY_CODES[from]}-${CITY_CODES[to]}`} onClick={onGo}
           className="btn btn-secondary shrink-0 gap-2 no-underline">
-          Find a carrier <ArrowRightIcon size={18} />
+          Find a carrier
         </a>
       </div>
     </div>
@@ -812,6 +811,67 @@ const tickerItems = (routes) => routes.map(({ from, to, fromCode, toCode, hours 
 // The intro (headline rising, routes drawing, parcel ride) plays on the first
 // visit to Home only; coming back shows the finished picture straight away.
 // Remembered for this browser tab. If storage is blocked, it simply plays.
+// Premium hero (3 Dec 2026): the name set as one giant line edge to edge, the
+// phone floating over it, the fee and road time pinned to the corners, and
+// the route finder as a single frosted dock. The phone's slow drift is the
+// only motion in the hero. The cities come from the same `route` as before,
+// so the phone, the corners and the "Find a carrier" link always agree.
+function HeroDock({ from, to, onChange, onGo }) {
+  const same = from === to
+  const id = useId()
+  return (
+    <div className="hero-dock" data-testid="route-picker">
+      <div className="hero-dock-field">
+        <label htmlFor={`${id}-from`}>From</label>
+        <select id={`${id}-from`} value={from} data-testid="picker-from" onChange={(event) => onChange(event.target.value, to)}>
+          {CITIES.map((city) => <option key={city}>{city}</option>)}
+        </select>
+      </div>
+      <div className="hero-dock-field">
+        <label htmlFor={`${id}-to`}>To</label>
+        <select id={`${id}-to`} value={to} data-testid="picker-to" onChange={(event) => onChange(from, event.target.value)}>
+          {CITIES.map((city) => <option key={city}>{city}</option>)}
+        </select>
+      </div>
+      {same
+        ? <button type="button" className="hero-dock-go" disabled>Find a carrier</button>
+        : <a href={`#/sender/${CITY_CODES[from]}-${CITY_CODES[to]}`} onClick={onGo} data-testid="picker-go" className="hero-dock-go">Find a carrier</a>}
+      <p className="hero-dock-note" data-testid="hero-fact" aria-live="polite">{same ? 'Choose two different cities.' : ''}</p>
+    </div>
+  )
+}
+
+function HeroPremium({ route, onChange, onGo }) {
+  const hours = tripHours(route.from, route.to)
+  const fee = formatPKR(calculatePrice(DEMO_KG))
+  return (
+    <section className="hero-premium" data-testid="hero">
+      <div className="hero-giant" aria-hidden="true">RaastaShare</div>
+      <h1 className="hero-corner hero-tl">Send it with someone already going to {route.to}</h1>
+      <p className="hero-corner hero-tr">RaastaShare matches your parcel with a traveller on the same intercity route who has space to spare.</p>
+      <div className="hero-phone" role="img" aria-label={`Example match for a parcel from ${route.from} to ${route.to}`}>
+        <div className="hero-phone-screen" aria-hidden="true">
+          <span className="stamp rounded-control bg-brand-tint px-2 py-1 text-brand-ink">Best match</span>
+          <div className="rounded-surface border border-line bg-surface p-3">
+            <RouteCodes origin={route.from} destination={route.to} size="sm" />
+            <p className="mt-2 flex justify-between text-sm text-muted"><span>{DEMO_KG} kg parcel</span><b className="text-ink">{fee}</b></p>
+          </div>
+          {MATCH.slice(0, 2).map(({ journey }, index) => (
+            <div key={journey.id} className="rounded-surface border border-line bg-surface p-3">
+              <p className="font-bold">{journey.carrierName}</p>
+              <p className="text-sm text-muted">{journey.vehicleType}, {journey.spareKg} kg spare{index === 0 ? ', best match' : ''}</p>
+            </div>
+          ))}
+          <p className="flex items-center gap-2 rounded-surface bg-brand p-3 text-sm text-white"><CheckIcon size={16} /> Checked against four rules</p>
+        </div>
+      </div>
+      <dl className="hero-corner hero-bl"><dt>Simulated fee</dt><dd>{fee}</dd><dd className="hero-sm">held until delivery</dd></dl>
+      <dl className="hero-corner hero-br"><dt>Road time</dt><dd>{hours ? (hours < 1 ? `${Math.round(hours * 60)} min` : `${hours} h`) : 'n/a'}</dd><dd className="hero-sm">{route.from} to {route.to}</dd></dl>
+      <HeroDock from={route.from} to={route.to} onChange={onChange} onGo={onGo} />
+    </section>
+  )
+}
+
 const INTRO_KEY = 'raastashare:intro-seen'
 function introSeen() {
   try { return sessionStorage.getItem(INTRO_KEY) === '1' } catch { return false }
@@ -842,7 +902,6 @@ export default function Home({ state, profile, setProfile }) {
   const hero = useRef(null)
   const reduced = useReducedMotion()
   // On the first visit the first change waits for the intro to finish.
-  useRotatingRoute(hero, !route.picked && !reduced, skipIntro ? CITY_MS : CITY_MS + 2500, setRoute)
   useEffect(() => {
     try { sessionStorage.setItem(INTRO_KEY, '1') } catch { /* storage blocked */ }
   }, [])
@@ -856,41 +915,14 @@ export default function Home({ state, profile, setProfile }) {
 
   return (
     <div className={`space-y-16 sm:space-y-24 ${skipIntro || route.changed ? 'intro-done' : ''} ${fade}`}>
-      {/* Hero: a poster-size headline across the full width, then the route
-          finder and the route map side by side, then the trust strip */}
+      {/* Hero: premium (giant name, phone over it, corner facts, glass dock) */}
       <div>
-      <section ref={hero} className="pt-2">
-        {/* Each size is also capped by the screen width (vw), so with very large
-            text "someone" still fits on one line; at normal text sizes the caps
-            are above the sizes used, so nothing changes. break-word is a last
-            resort for anything still too wide. Desktop: two lines across the
-            page, small enough that "Find a carrier" stays on the first screen
-            (5.2rem since idea 38 ended it on a city: 6.6rem made three lines). */}
-        {/* Motion demo 10: the lines slide up one after another (first visit) */}
-        <LineByLine play={!skipIntro} text="Send it with someone already going to" tail={route.to}
-          className="text-balance text-[min(3.6rem,15vw)] font-bold leading-[0.92] tracking-[-0.035em] [overflow-wrap:break-word]
-                     sm:text-[min(5.5rem,12vw)] lg:text-[min(5.2rem,6.8vw)]" />
-      <div className="mt-6 grid items-center gap-8 lg:mt-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start">
-        <div>
-          <p className="hero-enter max-w-md text-lg text-muted [--d:60ms] sm:leading-normal">
-            RaastaShare matches your parcel with a traveller on the same intercity route who has space to spare.
-          </p>
-          <RouteFinder from={route.from} to={route.to} onChange={chooseRoute} onGo={become('sender')} />
-          {/* Carriers: a quieter link, not a second main button */}
-          <p className="hero-enter mt-4 max-w-md text-muted [--d:150ms]">
-            Travelling anyway?{' '}
-            <a href="#/carrier" data-testid="choose-carrier" onClick={become('carrier')}
-              className="inline-flex items-center gap-1 font-bold text-brand-ink underline underline-offset-4">
-              Post a journey <ArrowRightIcon size={18} />
-            </a>
-          </p>
-        </div>
-
-        <HeroMap from={route.from} to={route.to} changed={route.changed}
-          trips={(state?.journeys ?? []).filter((j) => isAvailable(j))}
-          onPick={(city) => city !== route.from && city !== route.to && chooseRoute(route.from, city)} />
-      </div>
-      </section>
+      <HeroPremium route={route} onChange={chooseRoute} onGo={become('sender')} />
+      <p className="mt-5 text-center text-muted">
+        Travelling anyway?{' '}
+        <a href="#/carrier" data-testid="choose-carrier" onClick={become('carrier')}
+          className="font-bold text-brand-ink underline underline-offset-4">Post a journey</a>
+      </p>
       <TrustStrip items={trust} />
       {baseRoutes.length > 0 && <div className="mt-8"><RouteTicker items={tickerItems(baseRoutes)} /></div>}
       </div>

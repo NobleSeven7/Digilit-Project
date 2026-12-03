@@ -55,6 +55,35 @@
   --tape-night-900: #3D1C18;
   --oxblood-night-300: #FF9E8F;
   --oxblood-night-900: #3B1F1A;
+
+  /* Premium look (3 Dec 2026): cool mist page, deep forest teal, one terracotta
+     accent. These are the raw colours; pages use the semantic names below. */
+  --mist-50: #F6F8F7;
+  --mist-100: #E8EEEC;
+  --mist-200: #D3DCD9;
+  --mist-300: #CFE3DE;
+  --mist-400: #D8E7E3;
+  --teal-900: #134E4A;
+  --teal-950: #0C3633;
+  --teal-600: #4A5E5B;
+  --teal-400: #5F8F89;
+  --teal-300: #A9C3BE;
+  --clay-500: #E05A47;
+  --clay-700: #B03A28;
+  --clay-100: #FBE3DE;
+  --coal-950: #181A18;
+  --coal-900: #222623;
+  --coal-925: #1D201E;
+  --coal-750: #333A37;
+  --coal-100: #F3F1ED;
+  --coal-300: #B7C2BF;
+  --coal-teal: #2A4B47;
+  --coal-teal-hi: #3A625D;
+  --clay-night-500: #F06E5B;
+  --clay-night-300: #F58A7A;
+  --clay-night-900: #3A1F1B;
+  --rose-night-300: #D98CA0;
+  --rose-night-900: #3B1F27;
 }
 
 /* Semantic layer. Defining a colour here creates Tailwind classes for it
@@ -64,23 +93,23 @@
   /* Cargo label: the page is brown kraft paper (60%), blocks and actions are
      printed label black (30%), and "fragile tape" red marks the few things
      that need attention (10%): the saving, money held, the current page. */
-  --color-paper: var(--kraft-200);         /* page background (60%) */
-  --color-surface: var(--kraft-100);       /* cards, form fields, menus */
-  --color-sunk: var(--kraft-300);          /* panels set into a card (accept rows, map backdrop) */
-  --color-line: var(--kraft-400);          /* thin dividing lines and borders */
-  --color-ink: var(--ink-900);             /* main text */
-  --color-muted: var(--kraft-800);         /* secondary text */
-  --color-brand: var(--ink-900);           /* header, buttons, bands (30%) */
-  --color-brand-ink: var(--ink-900);       /* black used for text and outlines */
-  --color-brand-dark: var(--ink-1000);     /* pressed / hover state */
-  --color-brand-tint: var(--kraft-300);    /* soft background behind "good" badges */
-  --color-route-2: var(--kraft-700);       /* second route colour on the Home map */
-  --color-route-3: var(--kraft-500);       /* third route colour on the Home map */
-  --color-on-brand-soft: var(--kraft-150); /* secondary text on black blocks (4.5:1 or more) */
-  --color-hold: var(--tape-500);           /* the 10% accent, money held */
-  --color-on-hold: var(--white);           /* text on the red */
-  --color-hold-ink: var(--tape-700);       /* red dark enough to read as text */
-  --color-hold-tint: var(--tape-100);
+  --color-paper: var(--mist-50);         /* page background (60%) */
+  --color-surface: var(--white);       /* cards, form fields, menus */
+  --color-sunk: var(--mist-100);          /* panels set into a card (accept rows, map backdrop) */
+  --color-line: var(--mist-200);          /* thin dividing lines and borders */
+  --color-ink: var(--teal-900);          /* main text */
+  --color-muted: var(--teal-600);         /* secondary text */
+  --color-brand: var(--teal-900);        /* header, buttons, bands (30%) */
+  --color-brand-ink: var(--teal-900);       /* black used for text and outlines */
+  --color-brand-dark: var(--teal-950);     /* pressed / hover state */
+  --color-brand-tint: var(--mist-400);    /* soft background behind "good" badges */
+  --color-route-2: var(--teal-400);       /* second route colour on the Home map */
+  --color-route-3: var(--teal-300);       /* third route colour on the Home map */
+  --color-on-brand-soft: var(--mist-300); /* secondary text on black blocks (4.5:1 or more) */
+  --color-hold: var(--clay-500);           /* the 10% accent, money held */
+  --color-on-hold: var(--ink-900);           /* text on the red */
+  --color-hold-ink: var(--clay-700);       /* red dark enough to read as text */
+  --color-hold-tint: var(--clay-100);
   --color-fail: var(--oxblood-800);        /* failed rule, dispute (darker than the accent) */
   --color-fail-tint: var(--oxblood-100);
 
@@ -91,8 +120,8 @@
      (npm run check:design flags them). rounded-full is kept for things that
      really are round: dots, ticks and bars. */
   --radius-*: initial;
-  --radius-control: 3px;
-  --radius-surface: 4px;
+  --radius-control: 10px;
+  --radius-surface: 20px;
   --radius-phone: 2.75rem; /* only the phone outline on Home */
 
   /* Small print a little larger than Tailwind's defaults (14px and 12px). */
@@ -120,11 +149,11 @@
 
   /* IBM Plex: plain, industrial lettering, like printing on a shipping label.
      The condensed cut is for headings, the normal cut for everything else. */
-  --font-display: "IBM Plex Sans Condensed", "Arial Narrow", sans-serif;
-  --font-body: "IBM Plex Sans", "Segoe UI", sans-serif;
+  --font-display: "Bricolage Grotesque Variable", "Arial Narrow", sans-serif;
+  --font-body: "Geist Variable", "Segoe UI", sans-serif;
   /* The same family's typewriter cut, only for pickup and delivery codes:
      every digit is the same width, so a code reads out one by one. */
-  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
   /* Tailwind's font-sans would otherwise be the system font. */
   --font-sans: var(--font-body);
 }
@@ -143,24 +172,24 @@
   /* Dark: a black label with kraft-coloured printing. Only the semantic
      layer changes; the component layer follows it. */
   color-scheme: dark;
-  --color-paper: var(--night-950);
-  --color-surface: var(--night-900);
-  --color-sunk: var(--night-925);
-  --color-line: var(--night-750);
-  --color-ink: var(--night-100);
-  --color-muted: var(--night-300);
-  --color-brand: var(--night-750);
-  --color-brand-ink: var(--night-200);
-  --color-brand-dark: var(--night-700);
-  --color-brand-tint: var(--night-850);
-  --color-route-2: var(--night-500);
-  --color-route-3: var(--night-700);
-  --color-on-brand-soft: var(--night-100);
-  --color-hold: var(--tape-night-500);
-  --color-hold-ink: var(--tape-night-300);
-  --color-hold-tint: var(--tape-night-900);
-  --color-fail: var(--oxblood-night-300);
-  --color-fail-tint: var(--oxblood-night-900);
+  --color-paper: var(--coal-950);
+  --color-surface: var(--coal-900);
+  --color-sunk: var(--coal-925);
+  --color-line: var(--coal-750);
+  --color-ink: var(--coal-100);
+  --color-muted: var(--coal-300);
+  --color-brand: var(--coal-teal);
+  --color-brand-ink: var(--mist-300);
+  --color-brand-dark: var(--coal-teal-hi);
+  --color-brand-tint: var(--coal-teal);
+  --color-route-2: var(--teal-400);
+  --color-route-3: var(--coal-teal-hi);
+  --color-on-brand-soft: var(--coal-100);
+  --color-hold: var(--clay-night-500);
+  --color-hold-ink: var(--clay-night-300);
+  --color-hold-tint: var(--clay-night-900);
+  --color-fail: var(--rose-night-300);
+  --color-fail-tint: var(--rose-night-900);
 }
 /* Component layer: one name per part, built from the semantic colours. */
 :root {
@@ -168,7 +197,7 @@
   --card-border: var(--color-line);
   --btn-primary-bg: var(--color-brand);
   --btn-primary-bg-hover: var(--color-brand-dark);
-  --btn-primary-ink: var(--color-on-hold);
+  --btn-primary-ink: var(--white);
   --btn-secondary-bg: var(--color-surface);
   --btn-secondary-bg-hover: var(--color-brand-tint);
   --btn-secondary-ink: var(--color-brand-ink);
@@ -182,19 +211,19 @@
 /* Dark: the main button is printed in light kraft with dark text, so it
    stands out from the near-black card (dark brown on black was 1.4 to 1). */
 :root[data-theme="dark"] {
-  --btn-primary-bg: var(--night-200);
-  --btn-primary-bg-hover: var(--night-300);
-  --btn-primary-ink: var(--night-950);
+  --btn-primary-bg: var(--mist-300);
+  --btn-primary-bg-hover: var(--mist-400);
+  --btn-primary-ink: var(--coal-950);
 }
 /* Paper grain: a faint speckle over the kraft colour, so the page reads as
    paper rather than a flat fill. A 240px SVG noise tile drawn once by the
    browser (no image file, no library). Brown specks in light mode, pale ones
    in dark mode, and none for people who ask for more contrast. */
 :root {
-  --paper-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .32 0 0 0 0 .24 0 0 0 0 .14 0 0 0 1.6 -.72'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)' opacity='.55'/%3E%3C/svg%3E");
+  --paper-grain: none;
 }
 :root[data-theme="dark"] {
-  --paper-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .9 0 0 0 0 .85 0 0 0 0 .75 0 0 0 1.6 -.72'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)' opacity='.15'/%3E%3C/svg%3E");
+  --paper-grain: none;
 }
 @media (prefers-contrast: more) {
   :root, :root[data-theme="dark"] { --paper-grain: none; }
@@ -959,4 +988,83 @@ html[data-theme="dark"] .shot-dark { display: block; }
   .site-header { transition: none; }
   .tick-pop { animation: enter-fade var(--dur-short) var(--ease-out) both; }
   .tick-draw { animation: none; }
+}
+
+/* ---- Home hero, premium look (3 Dec 2026) -------------------------------
+   Monumental type edge to edge, the phone floating over it (the cutout),
+   one key light from the upper left for the shadow, facts pinned to the
+   corners with open space between, one frosted glass dock, and one slow
+   drift: the phone is the only thing that moves. */
+:root { --phone-edge: #0B0F0D; --phone-bg: var(--color-paper); --hero-bg: var(--teal-900); --hero-ink: #F3F1ED; --hero-soft: #B9CFCB; --hero-accent: #F28B7A; }
+:root[data-theme="dark"] { --hero-bg: #101211; --hero-soft: #A9B7B4; --phone-edge: #4B5A56; --phone-bg: var(--coal-900); }
+html { overflow-x: clip; }
+.hero-premium {
+  position: relative; background: var(--hero-bg); color: var(--hero-ink); overflow: hidden;
+  /* full width of the screen, even though the page column is narrower */
+  margin-inline: calc(50% - 50vw); margin-top: -1.5rem;
+  /* at most 51rem, but never taller than the screen minus the header and the demo bar, so the finder is on the first screen at 1365 x 688 */
+  height: clamp(31rem, calc(100svh - 8.5rem), 51rem);
+}
+.hero-giant {
+  position: absolute; inset-inline: 0; top: 46%; transform: translateY(-50%); text-align: center; white-space: nowrap;
+  font-family: var(--font-display); font-weight: 700; font-size: 17.4vw; line-height: .8; letter-spacing: -.055em;
+  color: rgb(243 241 237 / .94); user-select: none;
+}
+.hero-corner { position: absolute; z-index: 3; margin: 0; }
+.hero-tl { top: 2.5rem; left: max(1.25rem, calc(50vw - 32rem)); max-width: 15ch; font-family: var(--font-display); font-weight: 500; font-size: clamp(1.35rem, 2.2vw, 2rem); line-height: 1.08; letter-spacing: -.03em; }
+.hero-tr { top: 2.75rem; right: max(1.25rem, calc(50vw - 32rem)); max-width: 30ch; text-align: right; font-size: .95rem; line-height: 1.5; color: var(--hero-soft); }
+.hero-bl, .hero-br { bottom: 2.5rem; display: grid; gap: .125rem; }
+.hero-bl { left: max(1.25rem, calc(50vw - 32rem)); }
+.hero-br { right: max(1.25rem, calc(50vw - 32rem)); text-align: right; }
+.hero-bl dt, .hero-br dt { font-size: 1rem; font-weight: 600; color: var(--hero-ink); }
+.hero-bl dd, .hero-br dd { margin: 0; font-family: var(--font-display); font-weight: 500; font-size: clamp(1.6rem, 2.6vw, 2.4rem); line-height: 1; letter-spacing: -.03em; }
+.hero-bl dd.hero-sm, .hero-br dd.hero-sm { font: 400 .9rem var(--font-body); letter-spacing: 0; color: var(--hero-soft); margin-top: .25rem; }
+.hero-phone {
+  position: absolute; z-index: 2; left: 50%; top: 3rem; width: 20.5rem; min-height: 41.5rem;
+  border: 10px solid var(--phone-edge); border-radius: var(--radius-phone); background: var(--phone-bg); overflow: hidden;
+  /* one directional key light, upper left: a long soft shadow to the lower right */
+  box-shadow: 34px 54px 70px -18px rgb(0 0 0 / .55), 10px 16px 24px -8px rgb(0 0 0 / .4);
+  transform: translateX(-50%); animation: hero-drift 7s ease-in-out infinite alternate;
+}
+.hero-phone::before { content: ''; position: absolute; top: .5rem; left: 50%; width: 5.25rem; height: 1.4rem; border-radius: 999px; background: #000; transform: translateX(-50%); z-index: 2; }
+.hero-phone-screen { display: grid; gap: .75rem; align-content: start; padding: 3.25rem 1rem 1rem; color: var(--color-ink); }
+@keyframes hero-drift {
+  from { transform: translateX(-50%) translateY(0) rotate(-1.2deg); }
+  to { transform: translateX(-50%) translateY(-14px) rotate(1.2deg); }
+}
+/* The finder is one frosted glass dock (apple-design material): blur, a bright
+   top edge, and a solid fallback for people who ask for less transparency. */
+.hero-dock {
+  position: absolute; z-index: 4; left: 50%; bottom: 2.5rem; transform: translateX(-50%);
+  width: min(38.75rem, calc(100% - 2.5rem)); display: grid; grid-template-columns: 1fr 1fr auto; gap: .375rem; padding: .5rem;
+  border-radius: 1.375rem; background: rgb(8 40 38 / .58); border: 1px solid rgb(255 255 255 / .3);
+  -webkit-backdrop-filter: blur(22px) saturate(170%); backdrop-filter: blur(22px) saturate(170%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .4), 0 18px 40px rgb(0 0 0 / .35);
+}
+.hero-dock-field { display: grid; gap: .125rem; padding: .5rem 1rem; border-radius: .875rem; min-width: 0; }
+.hero-dock-field + .hero-dock-field { border-left: 1px solid rgb(255 255 255 / .18); }
+.hero-dock-field label { font-size: .8125rem; color: var(--hero-soft); }
+.hero-dock-field select { appearance: none; border: 0; background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23F3F1ED' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E") right .25rem center / .75rem no-repeat; padding-right: 1.5rem !important; color: var(--hero-ink); font: 600 1.05rem var(--font-display); padding: 0; outline-offset: 4px; min-width: 0; }
+.hero-dock-field select option { color: #134E4A; }
+.hero-dock-go { display: grid; place-items: center; padding: 0 1.25rem; border-radius: .875rem; background: var(--hero-accent); color: #1A1A1A; font-weight: 700; text-decoration: none; }
+.hero-dock-go:disabled { opacity: .5; }
+.hero-dock-note { grid-column: 1 / -1; margin: 0; padding: 0 1rem; font-size: .9rem; font-weight: 700; color: #FFB4A8; }
+.hero-dock-note:empty { display: none; }
+@media (max-width: 800px) {
+  /* 390px: the finder comes straight after the headline, before the phone */
+  .hero-premium { display: flex; flex-direction: column; height: auto; min-height: 0; padding: 1.5rem 1.25rem 0; }
+  .hero-corner, .hero-giant, .hero-dock { position: static; transform: none; }
+  /* relative, not static: the camera cutout is positioned inside the phone */
+  .hero-phone { position: relative; left: auto; top: auto; transform: none; }
+  .hero-tl { order: 1; max-width: 18ch; font-size: 1.5rem; }
+  .hero-dock { order: 2; width: 100%; margin-top: 1.25rem; grid-template-columns: 1fr 1fr; }
+  .hero-giant { order: 3; margin-top: 2rem; font-size: 17.4vw; line-height: .8; }
+  .hero-phone { order: 4; width: 17rem; min-height: 33rem; margin: -1.25rem auto 0; animation-name: hero-drift-m; }
+  .hero-tr, .hero-bl, .hero-br { display: none; }
+  .hero-dock-go { grid-column: 1 / -1; height: 3rem; }
+  @keyframes hero-drift-m { from { transform: translateY(0) rotate(-1.2deg); } to { transform: translateY(-10px) rotate(1.2deg); } }
+}
+@media (prefers-reduced-motion: reduce) { .hero-phone { animation: none; } }
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .hero-dock { background: #0C3633; -webkit-backdrop-filter: none; backdrop-filter: none; }
 }

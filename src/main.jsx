@@ -3,13 +3,11 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 
 // Fonts are bundled with the app (not loaded from the internet), so they work offline.
-// IBM Plex: the condensed cut for headings, the normal cut for text.
-import '@fontsource/ibm-plex-sans/400.css'
-import '@fontsource/ibm-plex-sans/700.css'
-import '@fontsource/ibm-plex-sans-condensed/600.css'
-import '@fontsource/ibm-plex-sans-condensed/700.css'
+// Bricolage Grotesque for headings, Geist for text (both variable fonts).
+import '@fontsource-variable/bricolage-grotesque/wght.css'
+import '@fontsource-variable/geist/wght.css'
 // Pickup and delivery codes only (DESIGN.md > Typography).
-import '@fontsource/ibm-plex-mono/600.css'
+import '@fontsource/jetbrains-mono/600.css'
 
 import './index.css'
 import './lib/posthog.js'
