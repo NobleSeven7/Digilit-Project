@@ -54,10 +54,13 @@ function ConfirmButton({ label, question, yesLabel, onConfirm, className, testId
 }
 
 // One section with a heading, a count and a list (or an empty message).
-function Section({ title, count, emptyText, testId, children }) {
+function Section({ title, count, emptyText, consequence, testId, children }) {
   return (
-    <section className="mb-8" data-testid={testId} style={{ viewTransitionName: `admin-${testId}` }}>
-      <h2 className="mb-3 text-2xl font-bold">{title} ({count})</h2>
+    // order: lists with something waiting come first (the page body is a flex column)
+    <section className="mb-8" data-testid={testId} style={{ viewTransitionName: `admin-${testId}`, order: count > 0 ? 0 : 1 }}>
+      <h2 className="mb-1 text-2xl font-bold">{title} ({count})</h2>
+      {/* What each button does, said before anyone presses it */}
+      {count > 0 && consequence && <p className="mb-3 text-muted">{consequence}</p>}
       {count === 0
         ? <p className="border-t border-line pt-4 text-muted">{emptyText}</p>
         : <ul className="divide-y divide-line border-y border-line">{children}</ul>}
@@ -73,6 +76,7 @@ export default function Admin({ state, save, profile, setProfile }) {
   const aiFlagged = state.shipments.filter(
     (s) => s.aiFlag === 'pending' && s.status !== STATUS.CANCELLED)
   const syncLog = readSyncLog()
+  const waiting = aiFlagged.length + flagged.length + unmatched.length + disputed.length
 
   // Admin cancels a request that could not be matched.
   function cancelShipment(shipmentId, source = 'unmatched_shipment') {
@@ -162,8 +166,17 @@ export default function Admin({ state, save, profile, setProfile }) {
         Requests the system could not settle on its own. A person makes the final call.
       </PageHeader>
 
+      {/* How much is waiting, before the lists */}
+      <p className="mb-6 rounded-surface bg-sunk px-4 py-3 font-bold" data-testid="admin-summary" role="status">
+        {waiting === 0
+          ? 'Nothing needs a decision right now.'
+          : `${waiting} ${waiting === 1 ? 'item needs' : 'items need'} a decision. Lists with something waiting come first.`}
+      </p>
+
+      <div className="flex flex-col">
       {/* The AI can be wrong, so a person makes the decision here */}
       <Section title="Possibly prohibited items" count={aiFlagged.length} testId="admin-ai-flagged"
+        consequence="Allow lets carriers see the parcel. Cancel ends the request; nothing was paid, so no money moves."
         emptyText="Nothing to review. Parcels the item check marks as possibly prohibited appear here.">
         {aiFlagged.map((s) => (
           <li key={s.id} className="py-5" style={{ viewTransitionName: `admin-row-${s.id}` }}>
@@ -192,16 +205,19 @@ export default function Admin({ state, save, profile, setProfile }) {
       </Section>
 
       <Section title="Flagged" count={flagged.length} testId="admin-flagged"
+        consequence="Check carriers again opens Matches for that parcel. Cancel ends the request; nothing was paid, so no money moves."
         emptyText={`Nothing flagged. Requests land here after ${FLAG_AFTER_HOURS} hours without a match.`}>
         {flagged.map(shipmentRow)}
       </Section>
 
       <Section title="Unmatched, still retrying" count={unmatched.length} testId="admin-unmatched"
+        consequence="The app keeps checking for a carrier. Cancel ends the request; nothing was paid, so no money moves."
         emptyText="Every open request currently has a carrier.">
         {unmatched.map(shipmentRow)}
       </Section>
 
       <Section title="Disputed" count={disputed.length} testId="admin-disputed"
+        consequence="The payment is frozen. Release to carrier pays the carrier; Refund sender returns the money. Either one ends the dispute and cannot be undone."
         emptyText="No disputes. Reported problems freeze the payment and appear here.">
         {disputed.map((d) => {
           const s = state.shipments.find((x) => x.id === d.shipmentId)
@@ -230,6 +246,7 @@ export default function Admin({ state, save, profile, setProfile }) {
           )
         })}
       </Section>
+      </div>
 
       {/* What the app has sent (or would send) to Make.com / Google Sheets */}
       <section data-testid="sync-log">

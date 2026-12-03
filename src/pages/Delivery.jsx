@@ -23,6 +23,7 @@ import ParcelPass from '../components/ParcelPass.jsx'
 import DeliveryChat from '../components/DeliveryChat.jsx'
 import PhotoProof from '../components/PhotoProof.jsx'
 import RatingForm from '../components/RatingForm.jsx'
+import { isSenderOf, isCarrierOf, deliveryChoices } from '../lib/access.js'
 
 // Reasons a sender or carrier can give when reporting a problem.
 const PROBLEMS = [
@@ -252,19 +253,14 @@ export default function Delivery({ state, save, id, profile, setProfile, reload 
   // Is the signed-in demo person the sender or the carrier of a delivery?
   const shipmentOf = (d) => state.shipments.find((s) => s.id === d.shipmentId)
   const journeyOf = (d) => state.journeys.find((j) => j.id === d.journeyId)
-  const isMine = (d) => (profile.role === 'sender'
-    ? shipmentOf(d)?.senderName === profile.name
-    : journeyOf(d)?.carrierName === profile.name)
-
-  const deliveries = [...state.deliveries].reverse() // newest first
-  const mine = deliveries.filter(isMine)
-  const others = deliveries.filter((d) => !isMine(d))
+  // A real account that is not the admin sees only its own deliveries: the
+  // picker, an address-bar link and the fallback all use the same list. The
+  // demo and the admin see every delivery.
+  const { deliveries, mine, others, delivery } = deliveryChoices(state, profile, setProfile, id)
   const labels = pickerLabels(deliveries.map((d) => {
     const s = shipmentOf(d)
     return { id: d.id, base: `${codeOf(s.origin)} to ${codeOf(s.destination)}, ${s.weightKg} kg`, at: d.createdAt }
   }))
-  // The one in the address bar, else the signed-in person's newest, else the newest of all.
-  const delivery = deliveries.find((d) => d.id === id) || mine[0] || deliveries[0]
 
   // Motion is only for what changes while this page is open: a step card
   // rises in when the step changes, and an "Accepted" badge settles in when
@@ -281,7 +277,7 @@ export default function Delivery({ state, save, id, profile, setProfile, reload 
   // pickup or delivery code while the sender's page is open), its code stub
   // tears off along the dashed line before the next step comes in. useExit
   // keeps the old step on screen 900ms for that; reduced motion skips it.
-  const senderHere = delivery && profile.role === 'sender' && shipmentOf(delivery)?.senderName === profile.name
+  const senderHere = delivery && isSenderOf(profile, shipmentOf(delivery))
   const [pickupPassId, pickupPassLeaving] = useExit(senderHere && delivery.status === DELIVERY.AWAITING_PICKUP ? delivery.id : null, 900)
   const [deliveryPassId, deliveryPassLeaving] = useExit(senderHere && delivery.status === DELIVERY.IN_TRANSIT ? delivery.id : null, 900)
   const tornPickup = senderHere && pickupPassLeaving && pickupPassId === delivery.id && delivery.status === DELIVERY.IN_TRANSIT
@@ -304,8 +300,8 @@ export default function Delivery({ state, save, id, profile, setProfile, reload 
   const amount = formatPKR(delivery.price)
 
   // Is the signed-in demo person one of the two people in this delivery?
-  const isSender = profile.role === 'sender' && profile.name === shipment.senderName
-  const isCarrier = profile.role === 'carrier' && profile.name === journey.carrierName
+  const isSender = isSenderOf(profile, shipment)
+  const isCarrier = isCarrierOf(profile, journey)
 
   // Save a changed copy of this delivery (and optionally a new shipment status).
   function update(changes, shipmentChanges) {

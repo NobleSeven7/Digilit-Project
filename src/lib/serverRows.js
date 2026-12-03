@@ -43,6 +43,11 @@ const COLUMNS = {
 // (sender_id, carrier_id) are never sent: the server fills them in.
 const CODE_FIELDS = ['pickupOtp', 'deliveryOtp']
 
+// The owner's account id, read from the row so the app can tell two accounts
+// with the same display name apart. Never written back (the server sets it).
+const OWNER_COLUMNS = { shipments: ['senderId', 'sender_id'], journeys: ['carrierId', 'carrier_id'] }
+const OWNER_FIELDS = ['senderId', 'carrierId']
+
 export const TABLES = ['journeys', 'shipments', 'deliveries', 'messages', 'ratings']
 
 // Messages and ratings are only ever added, never changed or removed, and
@@ -55,6 +60,7 @@ export function toRow(table, record) {
   const row = {}
   const extra = {}
   for (const [field, value] of Object.entries(record)) {
+    if (OWNER_FIELDS.includes(field)) continue // read-only: the server sets the owner
     if (table === 'deliveries' && CODE_FIELDS.includes(field)) continue
     if (columns[field]) row[columns[field]] = value === undefined ? null : value
     else if (value !== undefined) extra[field] = value
@@ -70,6 +76,8 @@ export function fromRow(table, row) {
   for (const [field, column] of Object.entries(columns)) {
     if (column in row) record[field] = row[column]
   }
+  const owner = OWNER_COLUMNS[table]
+  if (owner && row[owner[1]] != null) record[owner[0]] = row[owner[1]]
   // Numbers come back from the database as numbers, but "numeric" columns
   // can arrive as text; the app does arithmetic on them.
   for (const field of ['spareKg', 'weightKg', 'price', 'matchingMs']) {

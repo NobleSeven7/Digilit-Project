@@ -1,7 +1,8 @@
 // Dashboard page: the impact numbers from the proposal, calculated live
 // from the data saved in this browser.
-import { STATUS, DELIVERY, COURIER_FEE } from '../data/constants.js'
+import { STATUS, DELIVERY, COURIER_FEE, FLAG_AFTER_HOURS } from '../data/constants.js'
 import { formatPKR, formatDateTime, isolate, formatCount } from '../lib/format.js'
+import { visibleDeliveries, visibleShipments, recentDeliveries } from '../lib/access.js'
 import PageHeader from '../components/PageHeader.jsx'
 import StatusBadge, { statusTone } from '../components/StatusBadge.jsx'
 import RouteCodes from '../components/RouteCodes.jsx'
@@ -59,15 +60,15 @@ function CapacityMeter({ value }) {
 // The four metrics sit in one strip divided by thin lines, not in boxes.
 function Metric({ label, value, note, testId }) {
   return (
-    <div className="border-b border-line py-5 sm:pr-5 sm:even:border-l sm:even:pl-5 lg:border-b-0 lg:[&:not(:first-child)]:border-l lg:[&:not(:first-child)]:pl-5">
-      <p className="font-bold text-muted">{label}</p>
-      <p className="mt-1 font-display text-5xl font-bold tracking-tight tabular-nums" data-testid={testId}>{value}</p>
-      <p className="mt-2 text-sm text-muted">{note}</p>
+    <div className="border-b border-line py-3 sm:pr-5 sm:even:border-l sm:even:pl-5 lg:border-b-0 lg:[&:not(:first-child)]:border-l lg:[&:not(:first-child)]:pl-5">
+      <p className="text-sm font-bold text-muted">{label}</p>
+      <p className="font-display text-3xl font-bold tracking-tight tabular-nums" data-testid={testId}>{value}</p>
+      <p className="mt-1 text-sm text-muted">{note}</p>
     </div>
   )
 }
 
-export default function Dashboard({ state }) {
+export default function Dashboard({ state, profile, setProfile }) {
   const { shipments, journeys, deliveries } = state
 
   // Matches = carrier requests that were not declined or cancelled.
@@ -103,8 +104,35 @@ export default function Dashboard({ state }) {
     .filter((row) => row.count > 0)
   const largest = Math.max(1, ...byStatus.map((row) => row.count))
 
+  // What needs a person, each with a link to the trip it is about. Oldest
+  // problems are not hidden: the list is only these, in this order.
+  const routeOf = (s) => `${s.origin} to ${s.destination}`
+  const allAttention = [
+    ...deliveries.filter((d) => d.status === DELIVERY.DISPUTED).map((d) => {
+      const s = shipments.find((x) => x.id === d.shipmentId)
+      return { key: `d${d.id}`, id: d.id, route: routeOf(s), why: `Payment of ${formatPKR(d.price)} is frozen. An admin must settle the dispute.`, href: `#/delivery/${d.id}`, tag: 'Disputed' }
+    }),
+    ...shipments.filter((s) => s.status === STATUS.FLAGGED).map((s) => (
+      { key: `f${s.id}`, id: s.id, route: routeOf(s), why: `No carrier fit for ${FLAG_AFTER_HOURS} hours. An admin has been asked to look.`, href: `#/matches/${s.id}`, tag: 'Flagged' })),
+    ...shipments.filter((s) => s.aiFlag === 'pending' && s.status !== STATUS.CANCELLED).map((s) => (
+      { key: `a${s.id}`, id: s.id, route: routeOf(s), why: 'The item check says it may be prohibited. An admin reviews it before carriers can see it.', href: `#/matches/${s.id}`, tag: 'Needs review' })),
+    ...shipments.filter((s) => s.status === STATUS.RETRYING).map((s) => (
+      { key: `r${s.id}`, id: s.id, route: routeOf(s), why: 'No carrier fits yet. The app keeps checking.', href: `#/matches/${s.id}`, tag: 'Waiting for a carrier' })),
+    ...deliveries.filter((d) => d.status === DELIVERY.AWAITING_ACCEPT).map((d) => {
+      const s = shipments.find((x) => x.id === d.shipmentId)
+      return { key: `w${d.id}`, id: d.id, route: routeOf(s), why: 'Waiting for the sender and carrier to both accept.', href: `#/delivery/${d.id}`, tag: 'Awaiting acceptance' }
+    }),
+  ]
+  // With real accounts (setProfile is null) a person who is not the admin
+  // sees only the cases on deliveries and parcels they take part in, matched
+  // by account id; the admin and the demo see every case.
+  const seeShipments = new Set(visibleShipments(state, profile, setProfile).map((s) => s.id))
+  const seeDeliveries = new Set(visibleDeliveries(state, profile, setProfile).map((d) => d.id))
+  const attention = allAttention.filter((a) => (a.key[0] === 'd' || a.key[0] === 'w'
+    ? seeDeliveries.has(a.id) : seeShipments.has(a.id)))
+
   // The four newest deliveries, as small route cards.
-  const recent = [...deliveries].reverse().slice(0, 4).map((d) => ({
+  const recent = recentDeliveries(state, profile, setProfile, 4).map((d) => ({
     d,
     s: shipments.find((x) => x.id === d.shipmentId),
     j: journeys.find((x) => x.id === d.journeyId),
@@ -117,18 +145,43 @@ export default function Dashboard({ state }) {
         Looker Studio from Google Sheets.
       </PageHeader>
 
-      <div className="grid border-y border-line sm:grid-cols-2 lg:grid-cols-4">
+      {/* First: what needs a person, each with a link to its trip */}
+      <section data-testid="needs-attention">
+        <h2 className="text-2xl font-bold">Needs attention ({attention.length})</h2>
+        {attention.length === 0 ? (
+          <p className="mt-2 text-muted">Nothing needs attention. Parcels waiting on a person or a payment dispute would appear here.</p>
+        ) : (
+          <ul className="mt-2 divide-y divide-line border-y border-line">
+            {attention.map((item) => (
+              <li key={item.key}>
+                <a href={item.href} data-testid="attention-item"
+                  className="block py-3 text-ink no-underline hover:bg-sunk active:bg-sunk sm:px-2">
+                  <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+                    <p className="font-bold">{item.route}</p>
+                    <StatusBadge status={item.tag} />
+                  </div>
+                  <p className="mt-1 text-muted">{item.why}</p>
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <h2 className="mt-10 text-xl font-bold">The numbers so far</h2>
+      <p className="mt-1 text-muted" data-testid="totals-scope">These totals count every parcel, trip and delivery in RaastaShare, not only yours.</p>
+      <div className="mt-2 grid border-y border-line sm:grid-cols-2 lg:grid-cols-4">
         <Metric label="Total shipments" value={formatCount(shipments.length)} testId="metric-shipments"
           note="Every request posted by a sender." />
         <Metric label="Matches" value={formatCount(matches.length)} testId="metric-matches"
           note={`${formatCount(completed.length)} delivered and paid so far.`} />
-        <Metric label="Average matching time" testId="metric-time"
+        <Metric label="Time to show carrier results" testId="metric-time"
           value={timed.length === 0 ? '—'
             : averageMs < 1000 ? `${Math.round(averageMs * 10) / 10} ms` : `${Math.round(averageMs / 100) / 10} s`}
           note={timed.length === 0 ? 'No matches yet, so nothing to measure.'
             : averageMs < 60000 ? 'From posting to ranked results, well inside the 1\u2011minute target.'
               : 'From posting to ranked results. The target is under 1 minute.'} />
-        {/* No completed delivery yet: a dash, like Average matching time,
+        {/* No completed delivery yet: a dash, like Time to show carrier results,
             instead of "PKR 0 … over 0 completed deliveries" */}
         <Metric label="Cost saved" value={completed.length ? formatPKR(costSaved) : '—'} testId="metric-saved"
           note={completed.length === 0

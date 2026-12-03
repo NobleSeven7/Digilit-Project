@@ -5,6 +5,7 @@
 import { DELIVERY, ESCROW, STATUS } from '../data/constants.js'
 import { calculatePrice } from './pricing.js'
 import { makeId } from './format.js'
+import { isSenderOf, isCarrierOf } from './access.js'
 
 // Returns the new app data with the delivery added, plus the delivery itself.
 export function startDelivery(state, shipment, journey, acceptedBy = null) {
@@ -42,8 +43,8 @@ export function waitingOnYou(state, profile) {
     const shipment = state.shipments.find((s) => s.id === d.shipmentId)
     const journey = state.journeys.find((j) => j.id === d.journeyId)
     if (!shipment || !journey) return false
-    const isSender = profile.role === 'sender' && shipment.senderName === profile.name
-    const isCarrier = profile.role === 'carrier' && journey.carrierName === profile.name
+    const isSender = isSenderOf(profile, shipment)
+    const isCarrier = isCarrierOf(profile, journey)
     if (d.status === DELIVERY.AWAITING_ACCEPT) return (isSender && !d.senderAccepted) || (isCarrier && !d.carrierAccepted)
     if (d.status === DELIVERY.AWAITING_PICKUP || d.status === DELIVERY.IN_TRANSIT) return isCarrier
     return false

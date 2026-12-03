@@ -302,7 +302,7 @@ export default function Layout({ currentPage, onReset, profile, setProfile, onSi
             <p>
               {onReset
                 ? 'Student prototype. All people and trips are fictional; codes and payments are simulated.'
-                : 'Student prototype. Accounts and trips are real; codes and payments are simulated.'}
+                : 'Student prototype. Accounts are real; trips, codes and payments are simulated, so posting a trip commits you to nothing.'}
             </p>
             <div className="flex shrink-0 flex-wrap gap-3 self-start sm:self-auto">
               {install && (
