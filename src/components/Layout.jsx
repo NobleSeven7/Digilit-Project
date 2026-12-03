@@ -23,10 +23,12 @@ const NAV_ITEMS = [
 ]
 
 // The menu for one role: its own pages first, then the team pages.
-function menuFor(role) {
+// Admin is shown to admins only. A page still opens from a link, but a
+// sender or carrier is not offered a page they cannot use.
+function menuFor(role, isAdmin) {
   return {
     own: NAV_ITEMS.filter((item) => item.for === role || item.for === 'both'),
-    team: NAV_ITEMS.filter((item) => item.for === 'team'),
+    team: NAV_ITEMS.filter((item) => item.for === 'team' && (item.page !== 'admin' || isAdmin)),
   }
 }
 
@@ -117,13 +119,13 @@ function AccountBar({ profile, onSignOut }) {
 function ProfileBar({ profile, setProfile }) {
   return (
     <aside aria-label="Demo profile" className="border-b border-line bg-surface">
-      <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-3 gap-y-1 safe-x py-2">
+      <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-3 gap-y-1 safe-x py-1 sm:py-2">
         {/* The picker is never wider than the screen (max-w-full): with very
             large text the longest name would otherwise push the page sideways. */}
-        <label htmlFor="profilePicker" className="stamp text-sm">Signed in as</label>
+        <label htmlFor="profilePicker" className="stamp text-sm max-sm:sr-only">Signed in as</label>
         <select id="profilePicker" data-testid="profile-picker" value={profileKey(profile)}
           onChange={(e) => setProfile(findProfile(e.target.value))}
-          className="min-h-11 min-w-0 max-w-full rounded-control border border-muted/60 bg-surface px-2 py-1 font-bold text-brand-ink">
+          className="min-h-11 min-w-0 max-w-full max-sm:w-full rounded-control border border-muted/60 bg-surface px-2 py-1 font-bold text-brand-ink">
           <optgroup label="Senders">
             {PROFILES.filter((p) => p.role === 'sender').map((p) => (
               <option key={profileKey(p)} value={profileKey(p)}>{p.name} (sender)</option>
@@ -176,11 +178,17 @@ export default function Layout({ currentPage, onReset, profile, setProfile, onSi
   // Name of the page we are on (shown in the phone header, where there is no top menu).
   const current = NAV_ITEMS.find((item) => item.page === currentPage)
   // Signed out (shared backend): the sender pages are shown, and ask to sign in.
-  const menu = menuFor(profile?.role ?? 'sender')
+  const menu = menuFor(profile?.role ?? 'sender', Boolean(profile?.isAdmin))
   // Phones: the header slides away while scrolling down (see .site-header).
   const [headerHidden, headerInstant] = useHideOnScroll()
   // The browser offers to install the app (Android, desktop Chrome or Edge).
   const install = useInstall()
+  // Phone tab bar: at most five tabs, so every label fits whole in a 44px+
+  // target. Six (a sender who is also admin) would clip "Dashboard", so the
+  // Admin tab moves to a footer tile instead.
+  const phoneItems = [...menu.own, ...menu.team]
+  const phoneTabs = phoneItems.length > 5 ? phoneItems.filter((item) => item.page !== 'admin') : phoneItems
+  const adminInFooter = phoneItems.length > 5
 
   return (
     <div className="flex min-h-dvh flex-col">
@@ -288,6 +296,7 @@ export default function Layout({ currentPage, onReset, profile, setProfile, onSi
             <FooterTile href="#/about" testId="about-link" title="About this demo" text="Who made it, and what is real and what is simulated." />
             <FooterTile href="#/sender" title="Post a parcel" text="Find a traveller already going your way." />
             <FooterTile href="#/carrier" title="Post a journey" text="Earn from the space you have spare." />
+            {adminInFooter && <FooterTile href="#/admin" testId="admin-link" title="Admin" text="Review parcels and accounts." />}
           </div>
           <div className="mt-6 flex flex-col gap-3 text-sm text-muted sm:flex-row sm:items-center sm:justify-between">
             <p>
@@ -323,13 +332,13 @@ export default function Layout({ currentPage, onReset, profile, setProfile, onSi
           padding keeps the tabs above an iPhone's home bar. */}
       <nav aria-label="Main" className="tabbar fixed inset-x-0 bottom-0 z-10 flex border-t border-line bg-surface [overflow-x:clip] md:hidden"
         style={{ paddingBottom: 'env(safe-area-inset-bottom)', paddingLeft: 'env(safe-area-inset-left)', paddingRight: 'env(safe-area-inset-right)' }}>
-        {[...menu.own, ...menu.team].map((item, index) => (
+        {phoneTabs.map((item, index) => (
           <a
             key={item.page}
             href={`#/${item.page}`}
             aria-current={currentPage === item.page ? 'page' : undefined}
             className={`flex min-h-14 min-w-0 flex-1 basis-0 flex-col items-center justify-center gap-0.5 border-t-4 px-1 pb-1 stamp text-xs active:bg-brand-tint max-[22.5rem]:px-0 max-[22.5rem]:text-[0.6875rem] max-[22.5rem]:tracking-[-0.01em] ${
-              index === menu.own.length ? 'shadow-[inset_1px_0_0_var(--color-line)]' : ''} ${
+              index === menu.own.length && menu.team.length ? 'shadow-[inset_1px_0_0_var(--color-line)]' : ''} ${
               currentPage === item.page ? 'border-brand-ink text-brand-ink' : 'border-transparent text-muted'
             }`}
           >
