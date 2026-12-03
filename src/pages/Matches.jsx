@@ -133,8 +133,6 @@ function CarrierCard({ result, rank, wave, shipment, declined, canRequest, onReq
             <p className="text-sm text-muted">
               {vehicleLabel(journey.vehicleType)}, {journey.spareKg} kg spare{journey.postedSpareKg !== undefined ? ' left' : ''}, departs {formatDateTime(journey.departure)}
             </p>
-            {/* Why it sits here, from the same numbers as the score */}
-            {reason && <p className="mt-2 max-w-prose" data-testid="rank-reason">{reason}</p>}
           </div>
         </div>
 
@@ -143,6 +141,10 @@ function CarrierCard({ result, rank, wave, shipment, declined, canRequest, onReq
         {!eligible && <StatusBadge status="Not eligible" />}
         {declined && <StatusBadge status={declined === 'cancelled' ? DELIVERY.CANCELLED : DELIVERY.DECLINED} />}
       </div>
+
+      {/* Why it sits here, from the same numbers as the score. Full card
+          width, under the name and the score. */}
+      {reason && <p className="mt-3 max-w-prose" data-testid="rank-reason">{reason}</p>}
 
       {eligible && !declined && canRequest && (
         <button type="button" className={`btn mt-4 w-full sm:w-auto ${rank === 1 ? 'btn-primary' : 'btn-secondary'}`}
@@ -319,7 +321,7 @@ export default function Matches({ state, save, id, profile, setProfile }) {
   return (
     <div>
       <PageHeader title="Matches">
-        Every carrier below passed all four checks. The score out of 100 ranks them.
+        Only carriers who pass all four checks are ranked, by a score out of 100.
       </PageHeader>
 
       {/* The parcel in one compact block, so the best carrier is on the first screen */}
