@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { STATUS, DELIVERY, COURIER_FEE } from '../data/constants.js'
 import { formatCount, formatPKR, formatShort, isolate } from '../lib/format.js'
-import { ratingOf, ratingBy } from '../lib/ratings.js'
+import { ratingReceived, ratingBy } from '../lib/ratings.js'
 import PageHeader from '../components/PageHeader.jsx'
 import RouteCodes from '../components/RouteCodes.jsx'
 import StatusBadge from '../components/StatusBadge.jsx'
@@ -54,7 +54,7 @@ export default function History({ state, profile }) {
   const money = delivered.reduce((sum, { d }) => sum + d.price, 0)
   const saved = delivered.reduce((sum, { d }) => sum + Math.max(0, COURIER_FEE - d.price), 0)
   const kg = delivered.reduce((sum, { s }) => sum + s.weightKg, 0)
-  const myRating = ratingOf(profile.name, ratings)
+  const myRating = ratingReceived(profile, state)
   // Parcels that have no delivery under way or done yet.
   const busy = new Set(deliveries
     .filter((d) => ![DELIVERY.DECLINED, DELIVERY.CANCELLED].includes(d.status))

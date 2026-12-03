@@ -20,11 +20,12 @@ Where it is used:
 | Dashboard, Recent deliveries | Own deliveries only. The list is filtered first and the newest four are taken after, so an older delivery of theirs is not pushed out by other people's newer ones. |
 | Dashboard, The numbers so far, Parcels by status, Spare capacity used, Coordination steps | **Not scoped on purpose.** They are totals over everyone and are labelled "These totals count every parcel, trip and delivery in RaastaShare, not only yours." They show no names. |
 | Delivery page | The picker lists only their own deliveries. A link to someone else's delivery is ignored and their newest is shown. With none, the empty state is shown. The sender and carrier checks that unlock buttons use the same id rule. |
-| History | Own parcels and trips, by id. |
+| History | Own parcels and trips, by id. "Your rating" is the ratings received on the account's own deliveries (matched by delivery id and rater role: a sender receives what carriers left, a carrier what senders left), so same-name accounts and renamed accounts are not mixed up. |
+| Matches, carrier cards | **Still by display name** (the average shown on each carrier card). Two carriers with the same name would share one average. Left for a follow-up. |
 | Matches (own parcels first in the picker), red dot on the Delivery tab | Same id rule. |
 | Admin | Unchanged: non-admins see only "Only the RaastaShare admin can review requests". |
 
-Unit tests (tests/unit/access.test.js): two accounts with the same display name, an account with zero deliveries, a participant whose delivery is older than the four newest overall, the Delivery picker/link/fallback, the admin and demo views, and that the owner id is read from the row and never written back.
+Unit tests (tests/unit/access.test.js): two accounts with the same display name, an account with zero deliveries, a participant whose delivery is older than the four newest overall, the Delivery picker/link/fallback, the admin and demo views, ratings received (same-name accounts with different ratings, a renamed account, an unrated account showing "No ratings yet", a carrier's own ratings, the demo), and that the owner id is read from the row and never written back.
 
 ## Part 2: what the database permits (not changed in this PR)
 

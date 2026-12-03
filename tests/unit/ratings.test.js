@@ -24,3 +24,63 @@ test('the rating one side left on one delivery', () => {
   assert.equal(ratingBy(ratings, 'd-2', 'carrier').stars, 3)
   assert.equal(ratingBy(ratings, 'd-1', 'carrier'), undefined)
 })
+
+// ---- "Your rating" on History: ratings received on the account's own deliveries ----
+import { ratingReceived } from '../../src/lib/ratings.js'
+
+const sara1 = { id: 'u-sara-1', name: 'Sara Khan', role: 'sender' }
+const sara2 = { id: 'u-sara-2', name: 'Sara Khan', role: 'sender' } // same display name
+const bilal = { id: 'u-bil', name: 'Bilal', role: 'carrier' }
+const unrated = { id: 'u-new', name: 'Sara Khan', role: 'sender' } // same name, no deliveries
+const rstate = {
+  shipments: [
+    { id: 's1', senderId: 'u-sara-1', senderName: 'Sara Khan' },
+    { id: 's2', senderId: 'u-sara-2', senderName: 'Sara Khan' },
+  ],
+  journeys: [{ id: 'j1', carrierId: 'u-bil', carrierName: 'Bilal' }],
+  deliveries: [
+    { id: 'd1', shipmentId: 's1', journeyId: 'j1' },
+    { id: 'd2', shipmentId: 's2', journeyId: 'j1' },
+  ],
+  ratings: [
+    // The carrier rates each sender. The stored name is the same for both accounts.
+    { deliveryId: 'd1', raterRole: 'carrier', ratedName: 'Sara Khan', stars: 5 },
+    { deliveryId: 'd2', raterRole: 'carrier', ratedName: 'Sara Khan', stars: 2 },
+    // The senders rate the carrier.
+    { deliveryId: 'd1', raterRole: 'sender', ratedName: 'Bilal', stars: 4 },
+    { deliveryId: 'd2', raterRole: 'sender', ratedName: 'Bilal', stars: 3 },
+  ],
+}
+
+test('two same-name accounts each get only their own ratings', () => {
+  assert.deepEqual(ratingReceived(sara1, rstate), { average: 5, count: 1 })
+  assert.deepEqual(ratingReceived(sara2, rstate), { average: 2, count: 1 })
+})
+
+test('a carrier receives what senders left, not what they gave themselves', () => {
+  assert.deepEqual(ratingReceived(bilal, rstate), { average: 3.5, count: 2 })
+})
+
+test('a rating still counts after a display-name change', () => {
+  const renamed = { ...sara1, name: 'Sara K.' }
+  assert.deepEqual(ratingReceived(renamed, rstate), { average: 5, count: 1 })
+})
+
+test('an unrated account, even one sharing a name, shows no ratings yet', () => {
+  const result = ratingReceived(unrated, rstate)
+  assert.deepEqual(result, { average: null, count: 0 })
+  assert.equal(ratingText(result), 'No ratings yet')
+  // A delivery with no rating yet also counts as none.
+  assert.deepEqual(ratingReceived(sara1, { ...rstate, ratings: [] }), { average: null, count: 0 })
+})
+
+test('in the demo (no ids) the name and role still find the right ratings', () => {
+  const ayesha = { role: 'sender', name: 'Ayesha Khan' }
+  const demo = {
+    shipments: [{ id: 's1', senderName: 'Ayesha Khan' }],
+    journeys: [{ id: 'j1', carrierName: 'Bilal' }],
+    deliveries: [{ id: 'd1', shipmentId: 's1', journeyId: 'j1' }],
+    ratings: [{ deliveryId: 'd1', raterRole: 'carrier', ratedName: 'Ayesha Khan', stars: 4 }],
+  }
+  assert.deepEqual(ratingReceived(ayesha, demo), { average: 4, count: 1 })
+})
