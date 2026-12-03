@@ -8,6 +8,7 @@
 // rules (database/02-sign-in-and-rules.sql) decide what each person may do.
 // The secret key is never used here.
 import { changesBetween, hasChanges, stateFromRows, TABLES } from './serverRows.js'
+import { loadSummaries } from './summaryCalls.js'
 
 const URL = (import.meta.env?.VITE_SUPABASE_URL || '').trim()
 const KEY = (import.meta.env?.VITE_SUPABASE_PUBLISHABLE_KEY || '').trim()
@@ -100,11 +101,16 @@ export async function loadServerState(tables = ALL_TABLES) {
   const failed = results.find((r) => r.error)
   if (failed) throw new Error(plain(failed.error, 'Could not load the latest data from the server.'))
   names.forEach((name, i) => { lastRows[name] = results[i].data })
-  return stateFromRows({
-    journeys: lastRows.journeys || [], shipments: lastRows.shipments || [],
-    deliveries: lastRows.deliveries || [], codes: lastRows.delivery_codes || [],
-    messages: lastRows.messages || [], ratings: lastRows.ratings || [],
-  })
+  const summaries = await loadSummaries(supabase)
+  return {
+    ...stateFromRows({
+      journeys: lastRows.journeys || [], shipments: lastRows.shipments || [],
+      deliveries: lastRows.deliveries || [], codes: lastRows.delivery_codes || [],
+      messages: lastRows.messages || [], ratings: lastRows.ratings || [],
+    }),
+    // Not a table: ignored when changes are saved. Any entry may be null.
+    summaries,
+  }
 }
 
 // ---- Live updates ------------------------------------------------------------

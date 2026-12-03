@@ -2,7 +2,8 @@
 // from the data saved in this browser.
 import { STATUS, DELIVERY, COURIER_FEE, FLAG_AFTER_HOURS } from '../data/constants.js'
 import { formatPKR, formatDateTime, isolate, formatCount } from '../lib/format.js'
-import { visibleDeliveries, visibleShipments, recentDeliveries } from '../lib/access.js'
+import { dashboardTotalsFrom } from '../lib/summaries.js'
+import { visibleDeliveries, visibleShipments, recentDeliveries, hidesSenderName, SENDER_HIDDEN } from '../lib/access.js'
 import PageHeader from '../components/PageHeader.jsx'
 import StatusBadge, { statusTone } from '../components/StatusBadge.jsx'
 import RouteCodes from '../components/RouteCodes.jsx'
@@ -71,36 +72,18 @@ function Metric({ label, value, note, testId }) {
 export default function Dashboard({ state, profile, setProfile }) {
   const { shipments, journeys, deliveries } = state
 
-  // Matches = carrier requests that were not declined or cancelled.
-  const matches = deliveries.filter((d) => d.status !== DELIVERY.DECLINED && d.status !== DELIVERY.CANCELLED)
-  const completed = deliveries.filter((d) => d.status === DELIVERY.DELIVERED)
-
-  // Average matching time: time from posting to match output, where a match was found.
-  const timed = shipments.filter((s) => s.matchingMs != null)
-  const averageMs = timed.length
-    ? timed.reduce((sum, s) => sum + s.matchingMs, 0) / timed.length
-    : 0
-
-  // Cost saved = (PKR 1,000 courier - platform fee), added up over completed deliveries.
-  // A heavy parcel can cost more than the PKR 1,000 baseline; that counts as
-  // no saving rather than taking money off the total.
-  const costSaved = completed.reduce((sum, d) => sum + Math.max(0, COURIER_FEE - d.price), 0)
-  const courierTotal = completed.length * COURIER_FEE
-  const savedPercent = courierTotal ? Math.round((costSaved / courierTotal) * 100) : 0
-
-  // Capacity utilisation = (package kg / carrier spare kg) x 100, averaged over matches.
-  const utilisation = matches.map((d) => {
-    const s = shipments.find((x) => x.id === d.shipmentId)
-    const j = journeys.find((x) => x.id === d.journeyId)
-    return (s.weightKg / j.spareKg) * 100
-  })
-  const averageUtilisation = utilisation.length
-    ? Math.round(utilisation.reduce((a, b) => a + b, 0) / utilisation.length)
-    : 0
+  // The totals count everyone's records, with no names. With real accounts they
+  // come from the database (state.summaries.totals); the demo, and a live copy
+  // whose database functions are not installed yet, work them out here. The
+  // calculations (matches, savings percentage, capacity use, matching time) are
+  // written out in src/lib/summaries.js.
+  const totals = state.summaries?.totals ?? dashboardTotalsFrom(state)
+  const averageMs = totals.avgMatchingMs ?? 0
+  const averageUtilisation = totals.avgUtilisationPct == null ? 0 : Math.round(totals.avgUtilisationPct)
 
   // How many shipments are in each status, for the bar list (journey order).
   const byStatus = STATUS_ORDER
-    .map((status) => ({ status, count: shipments.filter((s) => s.status === status).length }))
+    .map((status) => ({ status, count: totals.byStatus[status] || 0 }))
     .filter((row) => row.count > 0)
   const largest = Math.max(1, ...byStatus.map((row) => row.count))
 
@@ -171,22 +154,22 @@ export default function Dashboard({ state, profile, setProfile }) {
       <h2 className="mt-10 text-xl font-bold">The numbers so far</h2>
       <p className="mt-1 text-muted" data-testid="totals-scope">These totals count every parcel, trip and delivery in RaastaShare, not only yours.</p>
       <div className="mt-2 grid border-y border-line sm:grid-cols-2 lg:grid-cols-4">
-        <Metric label="Total shipments" value={formatCount(shipments.length)} testId="metric-shipments"
+        <Metric label="Total shipments" value={formatCount(totals.shipments)} testId="metric-shipments"
           note="Every request posted by a sender." />
-        <Metric label="Matches" value={formatCount(matches.length)} testId="metric-matches"
-          note={`${formatCount(completed.length)} delivered and paid so far.`} />
+        <Metric label="Matches" value={formatCount(totals.matches)} testId="metric-matches"
+          note={`${formatCount(totals.delivered)} delivered and paid so far.`} />
         <Metric label="Time to show carrier results" testId="metric-time"
-          value={timed.length === 0 ? '—'
+          value={totals.timed === 0 ? '—'
             : averageMs < 1000 ? `${Math.round(averageMs * 10) / 10} ms` : `${Math.round(averageMs / 100) / 10} s`}
-          note={timed.length === 0 ? 'No matches yet, so nothing to measure.'
+          note={totals.timed === 0 ? 'No matches yet, so nothing to measure.'
             : averageMs < 60000 ? 'From posting to ranked results, well inside the 1\u2011minute target.'
               : 'From posting to ranked results. The target is under 1 minute.'} />
         {/* No completed delivery yet: a dash, like Time to show carrier results,
             instead of "PKR 0 … over 0 completed deliveries" */}
-        <Metric label="Cost saved" value={completed.length ? formatPKR(costSaved) : '—'} testId="metric-saved"
-          note={completed.length === 0
+        <Metric label="Cost saved" value={totals.delivered ? formatPKR(totals.costSaved) : '—'} testId="metric-saved"
+          note={totals.delivered === 0
             ? `No completed deliveries yet. Compared with our ${formatPKR(COURIER_FEE)} courier estimate.`
-            : `${savedPercent}% less than our ${formatPKR(COURIER_FEE)} courier estimate, over ${formatCount(completed.length)} completed ${completed.length === 1 ? 'delivery' : 'deliveries'}.`} />
+            : `${totals.savedPercent}% less than our ${formatPKR(COURIER_FEE)} courier estimate, over ${formatCount(totals.delivered)} completed ${totals.delivered === 1 ? 'delivery' : 'deliveries'}.`} />
       </div>
 
       {/* minmax(0, 1fr): columns never grow past the screen because of their contents */}
@@ -217,9 +200,9 @@ export default function Dashboard({ state, profile, setProfile }) {
         <section>
           <h2 className="text-xl font-bold">Spare capacity used</h2>
           <p className="mt-2 font-display text-5xl font-bold tracking-tight tabular-nums">
-            {utilisation.length ? `${averageUtilisation}%` : '—'}
+            {totals.utilisationCount ? `${averageUtilisation}%` : '—'}
           </p>
-          {utilisation.length > 0 && <CapacityMeter value={averageUtilisation} />}
+          {totals.utilisationCount > 0 && <CapacityMeter value={averageUtilisation} />}
           <p className="mt-2 text-muted">
             Average share of a matched carrier's spare space that the parcel fills
             (parcel kg ÷ spare kg).
@@ -251,7 +234,7 @@ export default function Dashboard({ state, profile, setProfile }) {
                     <span className="absolute -top-0.5 right-0 size-3 rounded-full border-2 border-ink/60 bg-surface" />
                   </div>
                   <p className="mt-3 text-sm text-muted">
-                    {s.weightKg} kg from {isolate(s.senderName)}, carried by {isolate(j.carrierName)}.{' '}
+                    {s.weightKg} kg from {isolate(hidesSenderName(profile, d) ? SENDER_HIDDEN : s.senderName)}, carried by {isolate(j.carrierName)}.{' '}
                     {d.deliveredAt ? `Delivered ${formatDateTime(d.deliveredAt)}.` : ''}
                   </p>
                   <div className="mt-2 flex flex-wrap items-center justify-between gap-2">

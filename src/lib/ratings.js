@@ -37,6 +37,9 @@ export function ratingReceived(profile, state) {
 export function ratingForCarrier(journey, state, live) {
   if (!live) return ratingOf(journey.carrierName, state.ratings)
   if (!journey.carrierId) return averageOf([])
+  // The database already worked out each carrier's average (carrier_ratings).
+  const fromDatabase = state.summaries?.carrierRatings
+  if (fromDatabase) return fromDatabase[journey.carrierId] || averageOf([])
   const onTheirs = new Set(state.deliveries.filter((d) => {
     const j = state.journeys.find((x) => x.id === d.journeyId)
     return j?.carrierId === journey.carrierId

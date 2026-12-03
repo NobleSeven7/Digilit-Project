@@ -8,7 +8,7 @@ import PageHeader from '../components/PageHeader.jsx'
 import RouteCodes from '../components/RouteCodes.jsx'
 import StatusBadge from '../components/StatusBadge.jsx'
 import { StarRow } from '../components/Stars.jsx'
-import { isSenderOf, isCarrierOf } from '../lib/access.js'
+import { isSenderOf, isCarrierOf, hidesSenderName, SENDER_HIDDEN } from '../lib/access.js'
 
 // One total at the top, like the Dashboard's numbers but smaller.
 function Total({ label, value, note, testId }) {
@@ -144,7 +144,7 @@ export default function History({ state, profile }) {
             ) : (
               <ul className="mt-3 divide-y divide-line border-y border-line">
                 {shown.map(({ d, s, j }) => {
-                  const other = isSender ? j.carrierName : s.senderName
+                  const other = isSender ? j.carrierName : (hidesSenderName(profile, d) ? SENDER_HIDDEN : s.senderName)
                   const given = ratingBy(ratings, d.id, profile.role)
                   const canRate = d.status === DELIVERY.DELIVERED && !given
                   return (

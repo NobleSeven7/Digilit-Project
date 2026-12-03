@@ -4,7 +4,7 @@
 // that will not save (16), 2 for the Home route finder (17 and 18), and 7
 // for the upgrades of 28 November: chat (19), cancel before pickup (20),
 // ratings (21), photo proof (22), History (23), live updates between tabs
-// (24) and installing the app (25).
+// (24) and installing the app (25), then 2 for when a carrier sees the sender's name (28 and 29).
 // The script opens the app in a real (headless) Chromium browser, clicks
 // through it like a user, checks the result and saves a screenshot of each
 // case in the test-screenshots folder.
@@ -590,6 +590,62 @@ async function main() {
     }
     await page.setViewportSize(size || { width: 1280, height: 720 })
     return `Sender: ${sender.map((t) => t.label).join(', ')}; carrier: ${carrier.map((t) => t.label).join(', ')}`
+  })
+
+  // Tests 28 and 29: when a carrier may see the sender's name. A request the
+  // sender sent shows it. A carrier's own offer hides it, everywhere on screen
+  // (not in the profile picker, which lists the demo people), until the sender
+  // accepts. The text is read from the page's main area only.
+  const stripMarks = (t) => t.replace(/[\u2066-\u2069]/g, '')
+  const mainText = async (page) => stripMarks(await page.locator('main').innerText())
+
+  await runTest(page, 28, 'Carrier offer: sender name hidden until the sender accepts', "A carrier's offer shows no sender name on Carry, Delivery (including the pending status text), History or Dashboard; the name appears once the sender accepts", async () => {
+    const NAME = 'Ayesha Khan'
+    await page.goto(APP_URL + '#/home')
+    await page.selectOption('#profilePicker', 'carrier:Bilal Ahmed')
+    await page.goto(APP_URL + '#/carrier')
+    await page.waitForSelector('[data-testid="parcel-card"][data-fits="true"]')
+    const waitingCard = await page.locator('[data-testid="parcel-card"]').first().innerText()
+    check(!waitingCard.includes(NAME), `A waiting parcel on the Carry page shows the sender: ${waitingCard}`)
+    await page.locator('[data-testid="offer-to-carry"]').first().click()
+    await page.waitForSelector('[data-testid="step-accept"]')
+    const delivery = await mainText(page)
+    check(!delivery.includes(NAME), 'The Delivery page shows the sender before they accepted')
+    check(delivery.includes('Next: the sender accepts'), 'The pending status text does not say "the sender accepts"')
+    check((await page.locator('[data-testid="switch-to-sender"]').innerText()).includes('the sender'), 'The switch button names the sender')
+    await page.screenshot({ path: path.join(SHOTS, 'test-28-carrier-offer-sender-hidden.png') })
+    await page.goto(APP_URL + '#/carrier')
+    check(await page.locator('[data-testid="journey-requests"]').count() === 0, "The carrier's own offer is listed as waiting for their answer")
+    await page.goto(APP_URL + '#/history')
+    await page.waitForSelector('[data-testid="history-item"]')
+    check(!(await page.locator('[data-testid="history-item"]').first().innerText()).includes(NAME), 'History shows the sender of an unaccepted offer')
+    await page.goto(APP_URL + '#/dashboard')
+    await page.waitForSelector('[data-testid="recent-deliveries"]')
+    check(!(await page.locator('[data-testid="recent-deliveries"]').innerText()).includes(NAME), 'The Dashboard shows the sender of an unaccepted offer')
+    // The sender accepts: now the carrier sees the name.
+    await page.goto(APP_URL + '#/delivery')
+    await page.click('[data-testid="switch-to-sender"]')
+    await page.click('[data-testid="accept-sender"]')
+    await page.selectOption('#profilePicker', 'carrier:Bilal Ahmed')
+    await page.goto(APP_URL + '#/delivery')
+    check((await mainText(page)).includes(NAME), 'The carrier does not see the sender after they accepted')
+    return 'Hidden on Carry, Delivery, History and Dashboard while pending; shown after the sender accepted'
+  })
+
+  await runTest(page, 29, 'Sender request: carrier sees the sender name', 'A request the sender sent shows the sender name to that carrier on Carry and Delivery', async () => {
+    const NAME = 'Ayesha Khan'
+    await postShipment(page)
+    await page.locator('[data-testid="request-carrier"]').first().click()
+    await page.waitForSelector('[data-testid="step-accept"]')
+    await page.click('[data-testid="switch-to-carrier"]')
+    await page.waitForSelector('[data-testid="accept-carrier"]')
+    const delivery = await mainText(page)
+    check(delivery.includes(NAME), 'The carrier cannot see who sent the request on Delivery')
+    await page.goto(APP_URL + '#/carrier')
+    await page.waitForSelector('[data-testid="journey-requests"]')
+    check(stripMarks(await page.locator('[data-testid="journey-requests"]').innerText()).includes(`${NAME} asked you to carry`), 'The request on the Carry page does not name the sender')
+    await page.screenshot({ path: path.join(SHOTS, 'test-29-sender-request-name-shown.png') })
+    return 'Sender name shown on Delivery and in the Carry request'
   })
 
   await browser.close()
