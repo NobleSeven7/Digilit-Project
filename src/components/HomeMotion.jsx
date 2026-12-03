@@ -6,15 +6,14 @@
 //   5 a hollow price filling with ink on scroll   (InkFill)
 //   7 a torn kraft cover peeling off a black band (TornCover)
 //   8 Home fading in on the first visit           (usePageFade)
-//  10 the headline sliding up line by line        (LineByLine)
 //  12 a departure-board ticker of routes          (RouteTicker)
 //  13 the photo moving slower than the page       (useParallax)
 //  14 a label following the mouse                 (CursorLabel)
-// (4, 6, 9 and 11 live in Home.jsx and HeroMap.jsx, beside what they move.)
+// (4, 6, 9 and 11 were on the old Home map, which is gone.)
 // They are named exceptions to the motion rules: DESIGN.md > Motion >
 // "Motion from the recorded websites". Everything here is skipped for people
 // who ask for reduced motion, and shows its finished state instead.
-import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 // True when the person has asked their device for less motion.
 export function useReducedMotion() {
@@ -251,52 +250,6 @@ export function TornCover({ target, onDone }) {
 export function usePageFade(play) {
   const reduced = useReducedMotion()
   return play && !reduced ? 'page-fade-in' : ''
-}
-
-// 10. A headline whose lines slide up out of a mask one after another. The
-// words are measured after layout, so each knows which line it landed on
-// (that changes with the screen width).
-// Idea 38: `tail` is a last word on a black label (the chosen city). When it
-// changes, the new word slides up into place (300ms), not the whole intro.
-export function LineByLine({ text, tail, className = '', play }) {
-  const ref = useRef(null)
-  const words = tail ? [...text.split(' '), tail] : text.split(' ')
-  const [shownTail, setShownTail] = useState(tail)
-  const [swapped, setSwapped] = useState(false)
-  if (tail !== shownTail) { setShownTail(tail); setSwapped(true) }
-  useLayoutEffect(() => {
-    const el = ref.current
-    if (!el) return
-    const mark = () => {
-      const spans = [...el.querySelectorAll('.lbl-word')]
-      let line = -1
-      let lastTop = null
-      for (const span of spans) {
-        const top = span.offsetTop
-        if (lastTop === null || Math.abs(top - lastTop) > 4) { line++; lastTop = top }
-        span.style.setProperty('--line', line)
-      }
-    }
-    mark()
-    window.addEventListener('resize', mark)
-    return () => window.removeEventListener('resize', mark)
-  }, [text, tail])
-  return (
-    <h1 ref={ref} className={`${className} ${play ? 'lbl-play' : ''}`}>
-      {words.map((word, index) => {
-        const isTail = tail && index === words.length - 1
-        return (
-          <Fragment key={index}>
-            <span className="lbl-mask">
-              {isTail
-                ? <span key={word} className={`lbl-word lbl-city ${swapped ? 'lbl-swap' : ''}`} data-testid="hero-city">{word}</span>
-                : <span className="lbl-word">{word}</span>}
-            </span>{index < words.length - 1 ? ' ' : ''}
-          </Fragment>
-        )
-      })}
-    </h1>
-  )
 }
 
 // 12. A black departure-board strip with every route and its road time,
