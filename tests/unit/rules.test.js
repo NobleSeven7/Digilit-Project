@@ -130,3 +130,25 @@ test('two carriers with the same score say so', () => {
   assert.equal(a.score.total, b.score.total)
   assert.equal(rankReason(p, b, a), 'Same score as First, so it is listed by departure time.')
 })
+
+test('equal totals made of different parts are still a tie', () => {
+  // 5 kg parcel due in 30 hours.
+  // Early: leaves 18 hours before (50 time points), 5 of 10 kg used (25) = 75.
+  // Late:  leaves 2 hours before (25 time points), 5 of 5 kg used (50) = 75.
+  const p = parcel()
+  const early = evaluateCarrier(p, journey({ id: 'a', carrierName: 'Early', departure: inHours(12), spareKg: 10 }))
+  const late = evaluateCarrier(p, journey({ id: 'b', carrierName: 'Late', departure: inHours(28), spareKg: 5 }))
+  assert.equal(early.score.total, late.score.total)
+  assert.notEqual(early.score.timeBuffer, late.score.timeBuffer)
+  // The ranking puts the earlier departure first, and the sentence says why.
+  const ranked = findMatches(p, [late.journey, early.journey]).eligible
+  assert.deepEqual(ranked.map((r) => r.journey.id), ['a', 'b'])
+  assert.equal(rankReason(p, ranked[1], ranked[0]), 'Same score as Early, so it is listed by departure time.')
+})
+
+test('scores that only look equal when rounded are not called a tie', () => {
+  const p = parcel()
+  const leader = { journey: { carrierName: 'A' }, score: { timeBuffer: 50, capacityFit: 25.2, total: 75.2 } }
+  const other = { journey: { carrierName: 'B', departure: inHours(2), spareKg: 10 }, score: { timeBuffer: 25, capacityFit: 49.8, total: 74.8 } }
+  assert.equal(rankReason(p, other, leader), 'Ranked just below A: the scores differ by less than 1 point.')
+})
