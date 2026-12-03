@@ -2,18 +2,17 @@
 // the result of each of the four rules, so the decision is transparent.
 import { useEffect, useState } from 'react'
 import { STATUS, DELIVERY, FLAG_AFTER_HOURS, TIME_BUFFER_HOURS, COURIER_FEE, BASE_FEE, FEE_PER_KG } from '../data/constants.js'
-import { findMatches, withSpaceLeft } from '../lib/matching.js'
+import { findMatches, withSpaceLeft, rankReason } from '../lib/matching.js'
 import { calculatePrice, calculateSaving } from '../lib/pricing.js'
 import { goTo } from '../lib/navigation.js'
 import { wasJustPosted, clearJustPosted } from '../lib/motion.js'
 import { startDelivery } from '../lib/delivery.js'
-import { formatPKR, formatDateTime, formatShort, pickerLabels, buttonName, vehicleLabel } from '../lib/format.js'
+import { formatPKR, formatDateTime, pickerLabels, buttonName, vehicleLabel } from '../lib/format.js'
 import PageHeader from '../components/PageHeader.jsx'
-import RouteLine from '../components/RouteLine.jsx'
 import { codeOf } from '../components/RouteCodes.jsx'
 import RuleCheck from '../components/RuleCheck.jsx'
 import StatusBadge from '../components/StatusBadge.jsx'
-import { VehicleIcon, CheckIcon, ChevronDownIcon } from '../components/Icons.jsx'
+import { VehicleIcon, ChevronDownIcon } from '../components/Icons.jsx'
 import posthog, { posthogEnabled } from '../lib/posthog.js'
 import { ratingOf } from '../lib/ratings.js'
 import { StarRow } from '../components/Stars.jsx'
@@ -22,14 +21,13 @@ import { StarRow } from '../components/Stars.jsx'
 function ScoreBadge({ total }) {
   const rounded = Math.round(total)
   return (
-    // Phones: the score wraps under the name, so it lines up on the left with
-    // its bar; wider screens put it on the right of the card.
-    <div className="sm:text-right">
-      <p className="font-display text-4xl font-bold leading-none tabular-nums text-brand-ink" data-testid="score">
+    // Top right of the card on every screen, smaller on phones.
+    <div className="shrink-0 sm:text-right">
+      <p className="font-display text-3xl font-bold leading-none tabular-nums text-brand-ink sm:text-4xl" data-testid="score">
         {rounded}
-        <span className="text-lg text-muted"> / 100</span>
+        <span className="text-base text-muted sm:text-lg"> / 100</span>
       </p>
-      <div className="mt-2 h-2 w-28 sm:ml-auto rounded-full bg-brand-tint" role="img"
+      <div className="mt-2 h-2 w-20 rounded-full bg-brand-tint sm:ml-auto sm:w-28" role="img"
         aria-label={`Score ${rounded} out of 100`}>
         <div className="h-2 rounded-full bg-brand-ink" style={{ width: `${Math.min(100, total)}%` }} />
       </div>
@@ -56,6 +54,7 @@ function CarrierRating({ rating }) {
 // What the sender pays, line by line, right under the button that books
 // it (the same sum as calculatePrice: base fee plus a fee per kg).
 function PriceLines({ weightKg }) {
+  const saving = calculateSaving(weightKg)
   return (
     <div className="mt-4 max-w-sm text-sm" data-testid="price-lines">
     <dl className="tabular-nums">
@@ -64,19 +63,10 @@ function PriceLines({ weightKg }) {
       <div className="flex justify-between gap-4 border-t border-line pt-2 font-bold"><dt>You pay</dt><dd>{formatPKR(calculatePrice(weightKg))}</dd></div>
     </dl>
       <p className="mt-1 text-muted">Held safely by RaastaShare until the delivery code is entered. Payments are simulated in this student prototype.</p>
+      {saving > 0 && (
+        <p className="mt-1 text-muted">About {formatPKR(saving)} less than our {formatPKR(COURIER_FEE)} courier estimate.</p>
+      )}
     </div>
-  )
-}
-
-// A compact "passed" chip for one rule (used on eligible carriers).
-function PassChip({ rule }) {
-  return (
-    <li data-rule={rule.key} data-pass={rule.pass}
-      className="inline-flex items-center gap-1.5 rounded-control bg-brand-tint px-3 py-1 stamp text-sm text-brand-ink">
-      <CheckIcon size={14} />
-      {rule.label}
-      <span className="sr-only">: Pass</span>
-    </li>
   )
 }
 
@@ -111,7 +101,7 @@ function arrival(rank, wave) {
   }
 }
 
-function CarrierCard({ result, rank, wave, shipment, declined, canRequest, onRequest, rating }) {
+function CarrierCard({ result, rank, wave, shipment, declined, canRequest, onRequest, rating, reason }) {
   const { journey, rules, eligible, score } = result
   const usedPercent = Math.round((shipment.weightKg / journey.spareKg) * 100)
   const showChips = eligible && !declined // passed everything: keep it compact
@@ -125,10 +115,10 @@ function CarrierCard({ result, rank, wave, shipment, declined, canRequest, onReq
       className={`card ${arrival(rank, wave).className ?? ''} ${rank === 1 ? 'border-2 border-brand-ink' : ''}`}
       style={arrival(rank, wave).style}
     >
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="flex items-start justify-between gap-3 sm:flex-wrap">
         <div className="flex min-w-0 items-start gap-3">
           {/* Vehicle icon, in a square box like a handling symbol on a label */}
-          <span className="flex size-11 shrink-0 items-center justify-center rounded-control border-2 border-ink text-ink"
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-control border-2 border-ink text-ink max-sm:hidden"
             title={vehicleLabel(journey.vehicleType)}>
             <VehicleIcon type={journey.vehicleType} />
           </span>
@@ -143,6 +133,8 @@ function CarrierCard({ result, rank, wave, shipment, declined, canRequest, onReq
             <p className="text-sm text-muted">
               {vehicleLabel(journey.vehicleType)}, {journey.spareKg} kg spare{journey.postedSpareKg !== undefined ? ' left' : ''}, departs {formatDateTime(journey.departure)}
             </p>
+            {/* Why it sits here, from the same numbers as the score */}
+            {reason && <p className="mt-2 max-w-prose" data-testid="rank-reason">{reason}</p>}
           </div>
         </div>
 
@@ -152,13 +144,22 @@ function CarrierCard({ result, rank, wave, shipment, declined, canRequest, onReq
         {declined && <StatusBadge status={declined === 'cancelled' ? DELIVERY.CANCELLED : DELIVERY.DECLINED} />}
       </div>
 
+      {eligible && !declined && canRequest && (
+        <button type="button" className={`btn mt-4 w-full sm:w-auto ${rank === 1 ? 'btn-primary' : 'btn-secondary'}`}
+          onClick={() => onRequest(journey)} data-testid="request-carrier">
+          Request {buttonName(journey.carrierName, 'this carrier')}
+        </button>
+      )}
+
+      {/* The price is the same for every carrier, so it is set out once,
+          under the best match. */}
+      {eligible && !declined && canRequest && rank === 1 && <PriceLines weightKg={shipment.weightKg} />}
+
       {showChips ? (
         <>
-          {/* Passed all four rules: one row of chips, details on request */}
-          <ul aria-label="Rule checks" className="mt-4 flex flex-wrap gap-2">
-            {rules.map((rule) => <PassChip key={rule.key} rule={rule} />)}
-          </ul>
-          <details className="rule-details group mt-3">
+          {/* Passed all four rules (said once at the top of the page); the
+              four results are one tap away */}
+          <details className="rule-details group mt-1">
             <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded-control font-bold text-brand-ink active:opacity-70
                                 [&::-webkit-details-marker]:hidden">
               <span className="group-open:hidden">See details</span>
@@ -198,15 +199,6 @@ function CarrierCard({ result, rank, wave, shipment, declined, canRequest, onReq
         </>
       )}
 
-      {eligible && !declined && canRequest && (
-        <button type="button" className={`btn mt-4 w-full sm:w-auto ${rank === 1 ? 'btn-primary' : 'btn-secondary'}`}
-          onClick={() => onRequest(journey)} data-testid="request-carrier">
-          Request {buttonName(journey.carrierName, 'this carrier')}
-        </button>
-      )}
-      {/* The price is the same for every carrier, so it is set out once,
-          under the best match. */}
-      {eligible && !declined && canRequest && rank === 1 && <PriceLines weightKg={shipment.weightKg} />}
     </li>
   )
 }
@@ -327,55 +319,50 @@ export default function Matches({ state, save, id, profile, setProfile }) {
   return (
     <div>
       <PageHeader title="Matches">
-        Every carrier is checked against four rules. Those that pass all four are
-        ranked by a score out of 100.
+        Every carrier below passed all four checks. The score out of 100 ranks them.
       </PageHeader>
 
-      {/* Pick which shipment to look at */}
-      <div className="mb-6 max-w-xl">
-        <label className="label" htmlFor="shipmentPicker">Parcel</label>
-        <select id="shipmentPicker" className="field" value={shipment.id}
-          onChange={(e) => goTo(`matches/${e.target.value}`)}>
-          {mine.length > 0 && (
-            <optgroup label="Your parcels">
-              {mine.map((s) => <ShipmentOption key={s.id} shipment={s} labels={labels} />)}
-            </optgroup>
-          )}
-          {others.length > 0 && (
-            <optgroup label={mine.length > 0 ? 'Other senders' : 'All parcels'}>
-              {others.map((s) => <ShipmentOption key={s.id} shipment={s} labels={labels} />)}
-            </optgroup>
-          )}
-        </select>
-        <p className="hint" data-testid="parcel-details">
-          {shipment.weightKg} kg {shipment.itemType.toLowerCase()} from {shipment.senderName}, posted {formatShort(shipment.createdAt)}.
-        </p>
-      </div>
-
-      {/* Shipment summary */}
-      <section className="card mb-6" data-testid="shipment-summary">
-        {/* Phones: the route on one line, so the ranked carriers start on the
-            first screen. Wider screens keep the full route line. */}
-        <p className="font-display text-2xl font-bold sm:hidden">
-          {codeOf(shipment.origin)} → {codeOf(shipment.destination)}{' '}
-          <span className="font-body text-base font-normal text-muted">{shipment.origin} to {shipment.destination}</span>
-        </p>
-        <div className="hidden sm:block">
-          <RouteLine origin={shipment.origin} destination={shipment.destination} />
-        </div>
-        <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-2 sm:mt-4">
-          <p><strong>{shipment.weightKg} kg</strong> {shipment.itemType.toLowerCase()}</p>
-          <p>Deadline <strong>{formatDateTime(shipment.deadline)}</strong></p>
-          <p>Price <strong>{formatPKR(price)}</strong></p>
-          <StatusBadge status={shipment.status} />
-        </div>
-        {calculateSaving(shipment.weightKg) > 0 && (
-          <p className="mt-2 text-sm text-muted">
-            About {formatPKR(calculateSaving(shipment.weightKg))} less than our {formatPKR(COURIER_FEE)} courier estimate.
+      {/* The parcel in one compact block, so the best carrier is on the first screen */}
+      <section className="card mb-3 !p-3 sm:mb-4 sm:!p-4" data-testid="shipment-summary">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+          <p className="font-display text-2xl font-bold">
+            {codeOf(shipment.origin)} → {codeOf(shipment.destination)}{' '}
+            <span className="font-body text-base font-normal text-muted">{shipment.origin} to {shipment.destination}</span>
           </p>
-        )}
+          <span className={shipment.status === STATUS.FOUND ? 'max-sm:hidden' : ''}><StatusBadge status={shipment.status} /></span>
+        </div>
+        <p className="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-[0.9375rem] sm:gap-x-5 sm:text-base" data-testid="parcel-details">
+          <span><strong>{shipment.weightKg} kg</strong> {shipment.itemType.toLowerCase()}</span>
+          <span>Deadline <strong>{formatDateTime(shipment.deadline)}</strong></span>
+          <span>Simulated fee <strong>{formatPKR(price)}</strong></span>
+          {!ownParcel && <span>From {shipment.senderName}</span>}
+        </p>
         {delivery && (
-          <a href={`#/delivery/${delivery.id}`} className="btn btn-primary mt-4">Open delivery</a>
+          <a href={`#/delivery/${delivery.id}`} className="btn btn-primary mt-3">Open delivery</a>
+        )}
+        {shipments.length > 1 && (
+          <details className="rule-details group mt-1">
+            <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded-control font-bold text-brand-ink active:opacity-70 [&::-webkit-details-marker]:hidden">
+              Change parcel
+              <ChevronDownIcon size={18} className="transition-transform duration-(--dur-base) ease-[var(--ease-out)] group-open:rotate-180 motion-reduce:transition-none" />
+            </summary>
+            <div className="mt-2 max-w-xl">
+              <label className="label" htmlFor="shipmentPicker">Parcel</label>
+              <select id="shipmentPicker" className="field" value={shipment.id}
+                onChange={(e) => goTo(`matches/${e.target.value}`)}>
+                {mine.length > 0 && (
+                  <optgroup label="Your parcels">
+                    {mine.map((s) => <ShipmentOption key={s.id} shipment={s} labels={labels} />)}
+                  </optgroup>
+                )}
+                {others.length > 0 && (
+                  <optgroup label={mine.length > 0 ? 'Other senders' : 'All parcels'}>
+                    {others.map((s) => <ShipmentOption key={s.id} shipment={s} labels={labels} />)}
+                  </optgroup>
+                )}
+              </select>
+            </div>
+          </details>
         )}
       </section>
 
@@ -413,6 +400,7 @@ export default function Matches({ state, save, id, profile, setProfile }) {
               {shownOffered.map((result, index) => (
                 <CarrierCard key={result.journey.id} result={result} rank={index + 1} wave={wave.on}
                   shipment={shipment} canRequest={canRequest} onRequest={handleRequest}
+                  reason={rankReason(shipment, result, offered[0])}
                   rating={ratingOf(result.journey.carrierName, state.ratings)} />
               ))}
             </ol>

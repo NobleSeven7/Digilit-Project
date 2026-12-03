@@ -4,7 +4,7 @@
 // The browser tests (npm run test:e2e) still check the pages themselves.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { evaluateCarrier, findMatches, withSpaceLeft, anotherCarrierFits, calculateScore } from '../../src/lib/matching.js'
+import { evaluateCarrier, findMatches, withSpaceLeft, anotherCarrierFits, calculateScore, rankReason } from '../../src/lib/matching.js'
 import { calculatePrice, calculateSaving } from '../../src/lib/pricing.js'
 import { DELIVERY, STATUS } from '../../src/data/constants.js'
 
@@ -111,4 +111,22 @@ test('saving reports false, instead of crashing, when the browser will not save'
     localStorage.setItem = real
   }
   assert.equal(saveState({ journeys: [], shipments: [], deliveries: [] }), true)
+})
+
+test('the ranking reason comes from the same numbers as the score', () => {
+  const p = parcel() // due in 30 hours
+  const best = evaluateCarrier(p, journey({ id: 'a', carrierName: 'Early', departure: inHours(16), spareKg: 10 }))
+  const late = evaluateCarrier(p, journey({ id: 'b', carrierName: 'Late', departure: inHours(28), spareKg: 10 }))
+  const roomy = evaluateCarrier(p, journey({ id: 'c', carrierName: 'Roomy', departure: inHours(16), spareKg: 25 }))
+  assert.match(rankReason(p, best, best), /^Highest score\. Leaves 14 hours before your deadline, and your 5 kg fills 50% of its 10 kg spare\.$/)
+  assert.match(rankReason(p, late, best), /it leaves 2 hours before your deadline, under the 6 hours/)
+  assert.match(rankReason(p, roomy, best), /your 5 kg fills 20% of its 25 kg spare/)
+})
+
+test('two carriers with the same score say so', () => {
+  const p = parcel()
+  const a = evaluateCarrier(p, journey({ id: 'a', carrierName: 'First', departure: inHours(10) }))
+  const b = evaluateCarrier(p, journey({ id: 'b', carrierName: 'Second', departure: inHours(12) }))
+  assert.equal(a.score.total, b.score.total)
+  assert.equal(rankReason(p, b, a), 'Same score as First, so it is listed by departure time.')
 })

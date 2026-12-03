@@ -2,7 +2,7 @@
 // prohibited-items checklist before the parcel can be posted.
 import { useRef, useState } from 'react'
 import { markJustPosted, useExit } from '../lib/motion.js'
-import { CITIES, CITY_CODES, ITEM_TYPES, STATUS, BASE_FEE, FEE_PER_KG, PROHIBITED } from '../data/constants.js'
+import { CITIES, CITY_CODES, ITEM_TYPES, STATUS, BASE_FEE, FEE_PER_KG, PROHIBITED, tripHours } from '../data/constants.js'
 import { findMatches, withSpaceLeft } from '../lib/matching.js'
 import { calculatePrice } from '../lib/pricing.js'
 import { sendToWebhook } from '../lib/webhook.js'
@@ -243,8 +243,8 @@ export default function Sender({ state, save, id, profile, setProfile }) {
   return (
     <div>
       <PageHeader title="Post a parcel">
-        Tell us what you are sending and when it must leave. We check every carrier
-        on that route and rank the ones that fit.
+        Post your parcel to see which carriers can take it from {origin} to {destination}.
+        Tell us what you are sending and when it must leave.
       </PageHeader>
 
       {/* minmax(0, 1fr): a column never grows past the screen because of what is
@@ -409,10 +409,12 @@ export default function Sender({ state, save, id, profile, setProfile }) {
               )}
             </div>
 
-            {/* Phones: the route map, after the fields */}
-            <div className="sm:hidden">
-              <CityMap origin={origin} destination={destination} />
-            </div>
+            {/* Phones: no map, only the one fact it carried */}
+            {tripHours(origin, destination) > 0 && (
+              <p className="text-muted sm:hidden" data-testid="route-time">
+                About {tripHours(origin, destination)} hours by road.
+              </p>
+            )}
           </div>
 
           <div role="group" aria-labelledby="checklist-heading" className="card">
@@ -435,13 +437,14 @@ export default function Sender({ state, save, id, profile, setProfile }) {
 
         {/* Price summary + submit button */}
         <aside className="card h-fit space-y-3 self-start lg:sticky lg:top-4">
-          <h2 className="text-xl font-bold">Your price</h2>
+          <h2 className="text-xl font-bold">Simulated fee</h2>
           <p className="font-display text-4xl font-bold tabular-nums text-brand-ink" data-testid="price">
             {formatPKR(weight > 0 ? calculatePrice(weight) : 0)}
           </p>
           <p className="text-sm text-muted">
             {formatPKR(BASE_FEE)} base fee + {formatPKR(FEE_PER_KG)} × {weight > 0 ? weight : 0} kg. Nothing is paid until a
-            carrier accepts; then RaastaShare holds the money safely until delivery is confirmed.
+            carrier accepts; then RaastaShare holds the money until delivery is confirmed.
+            Payments are simulated in this student prototype.
           </p>
 
           {/* After pressing "Post parcel": say what to fix, naming the field.
@@ -476,7 +479,7 @@ export default function Sender({ state, save, id, profile, setProfile }) {
           ) : (
             <button type="submit" className="btn btn-primary w-full" disabled={!allTicked}
               data-testid="post-shipment">
-              Post parcel
+              Post parcel and see matches
             </button>
           )}
         </aside>
