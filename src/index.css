@@ -669,8 +669,10 @@ h1[tabindex="-1"]:focus { outline: none; }
 /* Idea 20: "RaastaShare" across the bottom of the footer, so large that the
    bottom of the letters is cut off by the edge of the page (or, on phones, by
    the tab bar). The box is shorter than the letters and hides the rest. */
-.footer-wordmark { height: calc(min(17vw, 12.6rem) * 0.62); overflow: hidden; }
-.footer-wordmark p { font-size: min(17vw, 12.6rem); margin-left: -0.04em; }
+/* Sized so the whole name fits across the page (Bricolage Grotesque is about
+   5.8 times as wide as it is tall); only the bottom of the letters is cut. */
+.footer-wordmark { height: calc(min(15.6vw, 10.4rem) * 0.62); overflow: hidden; }
+.footer-wordmark p { font-size: min(15.6vw, 10.4rem); margin-left: -0.04em; }
 
 /* 10. The headline's lines slide up out of a mask, one line after another. */
 /* The padding leaves room for the tails of g, y and p (tight leading). */
