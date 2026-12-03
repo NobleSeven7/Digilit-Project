@@ -8,7 +8,7 @@ import { calculatePrice } from '../lib/pricing.js'
 import { startDelivery } from '../lib/delivery.js'
 import { goTo } from '../lib/navigation.js'
 import { sendToWebhook } from '../lib/webhook.js'
-import { dayAt, makeId, pkTime, formatDateTime, formatDay, formatPKR, isolate, vehicleLabel, vehicleSubject } from '../lib/format.js'
+import { dayAt, makeId, pkTime, formatDateTime, formatDay, formatPKR, vehicleLabel, vehicleSubject } from '../lib/format.js'
 import { ChevronDownIcon } from '../components/Icons.jsx'
 import PageHeader from '../components/PageHeader.jsx'
 import RoleNotice from '../components/RoleNotice.jsx'
@@ -18,6 +18,7 @@ import StatusBadge from '../components/StatusBadge.jsx'
 import SuccessTick from '../components/SuccessTick.jsx'
 import RouteJoin from '../components/RouteJoin.jsx'
 import posthog, { posthogEnabled } from '../lib/posthog.js'
+import { waitingParcelsFrom } from '../lib/summaries.js'
 
 
 // Largest spare capacity accepted for a car or van (kg).
@@ -51,7 +52,7 @@ function openJourneys(state, carrierName) {
 
 // For one journey: requests waiting for the carrier's answer, parcels that
 // fit, and parcels that do not (with the rules checked).
-function parcelsFor(state, journey) {
+function parcelsFor(state, journey, profile) {
   // Requests a sender has sent for this journey that still need an answer.
   const requests = state.deliveries.filter(
     (d) => d.journeyId === journey.id && d.status === DELIVERY.AWAITING_ACCEPT)
@@ -59,8 +60,10 @@ function parcelsFor(state, journey) {
   // Check every parcel that is still looking for a carrier against this journey.
   // A parcel the item check marked "possibly prohibited" stays hidden until an
   // admin has allowed it.
-  const waiting = state.shipments.filter((s) =>
-    [STATUS.FOUND, STATUS.RETRYING, STATUS.FLAGGED].includes(s.status) && s.aiFlag !== 'pending')
+  // Only what the four rules and the fee need: no sender name until that
+  // sender sends a request. With real accounts the database lists them
+  // (state.summaries.waiting); otherwise the same list is worked out here.
+  const waiting = state.summaries?.waiting ?? waitingParcelsFrom(state, profile)
   const results = waiting.map((shipment) => ({ shipment, ...evaluateCarrier(shipment, journey) }))
   const declined = (r) => r.shipment.rejectedJourneyIds.includes(journey.id)
   const fits = results.filter((r) => r.eligible && !declined(r))
@@ -98,11 +101,11 @@ function FailedRules({ rules }) {
 
 // Under the page title: a carrier who already has a journey sees at once
 // what is waiting for it, with a jump to the list (which sits below the form).
-function JourneySummary({ state, carrierName, journeyId, onJump }) {
+function JourneySummary({ state, profile, carrierName, journeyId, onJump }) {
   const journeys = openJourneys(state, carrierName)
   const journey = journeys.find((j) => j.id === journeyId) || journeys[0]
   if (!journey) return null
-  const { requests, fits } = parcelsFor(state, journey)
+  const { requests, fits } = parcelsFor(state, journey, profile)
   const parts = []
   if (requests.length > 0) parts.push(`${requests.length} ${requests.length === 1 ? 'request is' : 'requests are'} waiting for your answer`)
   parts.push(`${fits.length} ${fits.length === 1 ? 'parcel fits' : 'parcels fit'}`)
@@ -120,7 +123,7 @@ function JourneySummary({ state, carrierName, journeyId, onJump }) {
   )
 }
 
-function JourneyParcels({ state, save, carrierName, journeyId, onPick }) {
+function JourneyParcels({ state, save, profile, carrierName, journeyId, onPick }) {
   const journeys = openJourneys(state, carrierName)
   // Show the picked journey if it is one of them, else the newest.
   const journey = journeys.find((j) => j.id === journeyId) || journeys[0]
@@ -136,7 +139,7 @@ function JourneyParcels({ state, save, carrierName, journeyId, onPick }) {
     )
   }
 
-  const { requests, fits, others, declined } = parcelsFor(state, journey)
+  const { requests, fits, others, declined } = parcelsFor(state, journey, profile)
 
   // The carrier offers to carry a parcel. The sender still has to accept.
   function handleOffer(shipment) {
@@ -154,7 +157,7 @@ function JourneyParcels({ state, save, carrierName, journeyId, onPick }) {
     goTo(`delivery/${delivery.id}`)
   }
 
-  const describe = (s) => `${s.weightKg} kg ${s.itemType.toLowerCase()} from ${isolate(s.senderName)}`
+  const describe = (s) => `${s.weightKg} kg ${s.itemType.toLowerCase()}`
 
   return (
     <section className="mt-10" data-testid="journey-parcels">
@@ -376,7 +379,7 @@ export default function Carrier({ state, save, profile, setProfile }) {
 
       {/* Already has a journey: what is waiting for it, before the form */}
       {!posted && (
-        <JourneySummary state={state} carrierName={carrierName} journeyId={journeyId}
+        <JourneySummary state={state} profile={profile} carrierName={carrierName} journeyId={journeyId}
           onJump={() => parcelList.current.scrollIntoView({ block: 'start' })} />
       )}
 
@@ -477,7 +480,7 @@ export default function Carrier({ state, save, profile, setProfile }) {
 
       {/* The carrier's side of matching: parcels for one of the open journeys */}
       <div ref={parcelList} className="scroll-mt-4">
-        <JourneyParcels state={state} save={save} carrierName={carrierName}
+        <JourneyParcels state={state} save={save} profile={profile} carrierName={carrierName}
           journeyId={journeyId} onPick={setJourneyId} />
       </div>
     </div>

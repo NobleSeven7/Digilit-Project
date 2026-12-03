@@ -1,6 +1,7 @@
 // The matching engine: a transparent, rule-based system (no "AI").
 // Step 1: check each carrier against four eligibility rules.
 // Step 2: give every carrier that passed all four a score out of 100, and rank them.
+import { HOLDS_SPACE } from './summaries.js'
 import {
   VEHICLES, PERISHABLE_MAX_TRIP_HOURS, TIME_BUFFER_HOURS, DELIVERY, tripHours,
 } from '../data/constants.js'
@@ -152,18 +153,28 @@ export function isAvailable(journey, now = Date.now()) {
 // accepted, and keeps it until it is delivered. A request still waiting for
 // an answer holds no room (nothing is agreed yet), and a refunded parcel
 // gives its room back.
-const HOLDS_SPACE = [DELIVERY.AWAITING_PICKUP, DELIVERY.IN_TRANSIT, DELIVERY.DELIVERED, DELIVERY.DISPUTED]
 
 // Kilograms already booked on one journey. "exceptShipmentId" leaves out one
 // parcel's own booking, so a booked parcel does not count against itself.
 export function bookedKg(journey, state, exceptShipmentId = null) {
+  const own = (d) => d.journeyId === journey.id && HOLDS_SPACE.includes(d.status)
+  const weightOf = (d) => {
+    const shipment = state.shipments.find((s) => s.id === d.shipmentId)
+    return shipment ? shipment.weightKg : 0
+  }
+  // With real accounts the database adds up everyone's bookings for us
+  // (state.summaries.tripSpace, see src/lib/summaries.js); we only take away
+  // the one parcel we were asked to leave out, which this person can see.
+  const fromDatabase = state.summaries?.tripSpace
+  if (fromDatabase) {
+    const left = state.deliveries
+      .filter((d) => own(d) && d.shipmentId === exceptShipmentId)
+      .reduce((total, d) => total + weightOf(d), 0)
+    return Math.max(0, (fromDatabase[journey.id] || 0) - left)
+  }
   return state.deliveries
-    .filter((d) => d.journeyId === journey.id && HOLDS_SPACE.includes(d.status)
-      && d.shipmentId !== exceptShipmentId)
-    .reduce((total, d) => {
-      const shipment = state.shipments.find((s) => s.id === d.shipmentId)
-      return total + (shipment ? shipment.weightKg : 0)
-    }, 0)
+    .filter((d) => own(d) && d.shipmentId !== exceptShipmentId)
+    .reduce((total, d) => total + weightOf(d), 0)
 }
 
 // Every journey with spareKg changed to the space still free. A journey with
