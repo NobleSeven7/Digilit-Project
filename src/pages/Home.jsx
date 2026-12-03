@@ -11,7 +11,7 @@ import { createSampleData } from '../data/sampleData.js'
 import RouteJoin from '../components/RouteJoin.jsx'
 import { firstWithRole } from '../lib/profile.js'
 import { prefersReducedMotion } from '../lib/motion.js'
-import { CodeStickers, CountUp, CursorLabel, InkFill, LineByLine, RouteTicker, ScrollRoad, TornCover, usePageFade, useParallax, useReducedMotion } from '../components/HomeMotion.jsx'
+import { CodeStickers, CountUp, CursorLabel, InkFill, RouteTicker, ScrollRoad, TornCover, usePageFade, useParallax, useReducedMotion } from '../components/HomeMotion.jsx'
 // Dev-only (break-ui): worst-case data and its switch. Left out of the
 // production build, where import.meta.env.DEV is false.
 import { HOME_FIXTURES } from '../dev/homeFixtures.js'
@@ -78,42 +78,6 @@ function LeavingFrom({ value, onChange }) {
     </div>
   )
 }
-
-// Idea 38 (from Dribbble's headline whose last word keeps changing): until
-// someone uses the route finder or the map, the hero shows a new city every
-// few seconds, from Islamabad, and the headline, finder and map all follow.
-// It waits while the hero is off screen or the tab is hidden, and stops for
-// good once someone presses or tabs into the hero (the finder or the map).
-// Off with reduced motion: the headline then names the chosen city.
-const CITY_MS = 4000
-const ROTATION = ROUTES.map((r) => r.to)
-function useRotatingRoute(area, on, firstWait, setRoute) {
-  useEffect(() => {
-    const el = area.current
-    if (!on || !el) return
-    let visible = true
-    const observer = 'IntersectionObserver' in window
-      ? new IntersectionObserver(([entry]) => { visible = entry.isIntersecting }, { threshold: 0.3 })
-      : null
-    observer?.observe(el)
-    const next = () => {
-      if (!visible || document.hidden) return
-      setRoute((r) => (r.picked || r.from !== HUB) ? r
-        : { from: HUB, to: ROTATION[(ROTATION.indexOf(r.to) + 1) % ROTATION.length], changed: true, picked: false })
-    }
-    let interval = 0
-    const start = setTimeout(() => { next(); interval = setInterval(next, CITY_MS) }, firstWait)
-    const stop = () => setRoute((r) => (r.picked ? r : { ...r, picked: true }))
-    el.addEventListener('pointerdown', stop)
-    el.addEventListener('focusin', stop)
-    return () => {
-      clearTimeout(start); clearInterval(interval); observer?.disconnect()
-      el.removeEventListener('pointerdown', stop)
-      el.removeEventListener('focusin', stop)
-    }
-  }, [area, on, firstWait, setRoute])
-}
-
 
 // Small counts as words ("seven"), larger ones as digits.
 const WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten']

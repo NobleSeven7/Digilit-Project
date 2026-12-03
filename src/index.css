@@ -504,39 +504,8 @@ h1[tabindex="-1"]:focus { outline: none; }
 @keyframes hero-enter {
   from { opacity: 0; transform: translateY(10px); }
 }
-
-/* Each route is given pathLength="1", so a dash of length 1 is the whole
-   line; sliding the dash in makes the line draw itself. */
-.route-draw {
-  stroke-dasharray: 1;
-  animation: route-draw 1500ms var(--ease-out) backwards;
-  animation-delay: calc(300ms + var(--i, 0) * 180ms);
-}
 @keyframes route-draw {
   from { stroke-dashoffset: 1; }
-}
-.stop-enter {
-  animation: stop-enter 400ms var(--ease-out) backwards;
-  animation-delay: calc(1300ms + var(--i, 0) * 60ms);
-}
-@keyframes stop-enter {
-  from { opacity: 0; }
-}
-
-/* The parcel follows the Islamabad to Lahore road once, then rests at Lahore.
-   Hidden in browsers that cannot move things along a path. */
-.map-parcel { display: none; }
-@supports (offset-path: path("M0 0")) {
-  .map-parcel {
-    display: inline;
-    offset-path: path("M220 80 L300 160 H440");
-    offset-rotate: 0deg;
-    offset-distance: 100%;
-    animation: map-parcel 2600ms var(--ease-in-out) 2100ms backwards;
-  }
-}
-@keyframes map-parcel {
-  from { offset-distance: 0%; }
 }
 
 /* A route chosen in the hero's route finder: only the new road draws
@@ -578,19 +547,11 @@ h1[tabindex="-1"]:focus { outline: none; }
   .trust-strip { transition: none; }
 }
 
-/* The intro plays once per visit; coming back to Home shows the finished
-   picture at once (src/pages/Home.jsx sets .intro-done). */
-.intro-done :is(.hero-enter, .route-draw, .stop-enter, .map-parcel) { animation: none; }
-/* Phones and tablets: the map sits below the first screen, so its intro
-   would finish before anyone scrolls to it. It shows finished instead (a
-   scroll-triggered start is ruled out: DESIGN.md, no scroll reveals). The
-   headline still rises in. */
-@media (width < 64rem) {
-  .route-draw, .stop-enter, .map-parcel { animation: none; }
-}
+
+.intro-done .hero-enter { animation: none; }
 
 @media (prefers-reduced-motion: reduce) {
-  .hero-enter, .route-draw, .stop-enter, .map-parcel { animation: none; }
+  .hero-enter { animation: none; }
   /* No press-shrink, but the background colour still changes softly. */
   .btn { transition: background-color var(--dur-quick) var(--ease-out); }
 }
@@ -636,42 +597,6 @@ h1[tabindex="-1"]:focus { outline: none; }
 /* 8. Home fades in on the first visit in a tab. */
 .page-fade-in { animation: page-fade 600ms var(--ease-out) backwards; }
 @keyframes page-fade { from { opacity: 0; } }
-
-/* 9. The bus on the Home map: it drives the road in the intro (the
-   .map-parcel rules above) and down a new road when the route changes,
-   with three puffs of dust trailing behind it. */
-.map-parcel { transform-box: fill-box; }
-.bus-change .map-parcel { animation: map-parcel-wind 1350ms var(--ease-in-out) backwards; }
-/* Idea 28: anticipation. On a new route the bus first rolls back a few
-   pixels (against the road's first direction, --bx/--by set in HeroMap),
-   then drives: it holds still for the first 150ms of map-parcel-wind while
-   .bus-wind pulls it back and lets it go. */
-@keyframes map-parcel-wind {
-  0%, 11% { offset-distance: 0%; animation-timing-function: cubic-bezier(0.77, 0, 0.175, 1); }
-  to { offset-distance: 100%; }
-}
-.bus-change .bus-wind { animation: bus-wind 1350ms backwards; }
-@keyframes bus-wind {
-  from { transform: none; animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1); }
-  11% { transform: translate(var(--bx), var(--by)); animation-timing-function: cubic-bezier(0.77, 0, 0.175, 1); }
-  22%, to { transform: none; }
-}
-.map-dust { display: none; }
-@supports (offset-path: path("M0 0")) {
-  .map-dust {
-    display: inline; offset-rotate: 0deg; offset-distance: 100%; opacity: 0;
-    animation: map-dust 2600ms var(--ease-in-out) calc(2100ms + var(--n) * 90ms) backwards;
-  }
-  .bus-change .map-dust { animation: map-dust 1200ms var(--ease-in-out) calc(150ms + var(--n) * 90ms) backwards; }
-}
-@keyframes map-dust {
-  from { offset-distance: 0%; opacity: .7; }
-  90% { opacity: .5; }
-  to { offset-distance: 100%; opacity: 0; }
-}
-.intro-done .map-dust { animation: none; }
-.intro-done .bus-change .map-dust { animation: map-dust 1200ms var(--ease-in-out) calc(150ms + var(--n) * 90ms) backwards; }
-.intro-done .bus-change .map-parcel { animation: map-parcel-wind 1350ms var(--ease-in-out) backwards; }
 
 /* Idea 33: the code stub of the pickup and delivery pass starts face down
    (an ink cover) and flips over to the code when tapped, like a flap on a
@@ -737,23 +662,6 @@ h1[tabindex="-1"]:focus { outline: none; }
   to { clip-path: inset(0 0 0 0); }
 }
 
-/* Idea 37: the posted trips' buses on the Home map drive their roads on a
-   12-second loop, each started at a different point (--d). */
-.map-trip { display: none; }
-@supports (offset-path: path("M0 0")) {
-  .map-trip {
-    display: inline; offset-rotate: 0deg; offset-distance: var(--at);
-    animation: map-trip 12s var(--ease-in-out) var(--d) infinite;
-  }
-}
-@keyframes map-trip {
-  from { offset-distance: 0%; }
-  to { offset-distance: 100%; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .map-trip { animation: none; }
-}
-
 /* Idea 21: crop marks inside the corners of the "Already on the road" photo,
    in the light kraft colour, like the frame round the Home map. */
 .photo-corner { border-color: var(--color-on-brand-soft); }
@@ -766,13 +674,6 @@ h1[tabindex="-1"]:focus { outline: none; }
 
 /* 10. The headline's lines slide up out of a mask, one line after another. */
 /* The padding leaves room for the tails of g, y and p (tight leading). */
-.lbl-mask { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: .25em; margin-bottom: -.25em; }
-.lbl-word { display: inline-block; }
-.lbl-play .lbl-word { animation: line-up 700ms var(--ease-out) calc(var(--line, 0) * 130ms) backwards; }
-/* Idea 38: the city on a black label at the end of the headline; a new city slides up */
-.lbl-city { background: var(--color-ink); color: var(--color-surface); padding: 0 .14em .04em; border-radius: var(--radius-control); line-height: 1; }
-.lbl-word.lbl-swap { animation: line-up var(--dur-long) var(--ease-out) both; }
-@keyframes line-up { from { transform: translateY(calc(105% + .25em)); } }
 
 
 /* 12. The departure-board ticker slides one copy's width, for ever. */
@@ -788,8 +689,7 @@ h1[tabindex="-1"]:focus { outline: none; }
   .code-sticker { opacity: 1; translate: none; animation: none !important; }
   .price-grow, .cursor-label { transition: none; }
   .page-fade-in { animation: none; }
-  .pass-dot::before, .torn-cover, .map-dust, .lbl-play .lbl-word, .lbl-word.lbl-swap, .route-ticker-track { animation: none !important; }
-  .bus-change .map-parcel, .bus-change .bus-wind { animation: none; }
+  .pass-dot::before, .torn-cover, .route-ticker-track { animation: none !important; }
   .route-ticker-track { flex-wrap: wrap; width: auto; row-gap: .5rem; }
 }
 
