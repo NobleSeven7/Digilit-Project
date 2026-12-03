@@ -1,5 +1,6 @@
 // History page: everything the signed-in person has sent or carried, with
 // their totals and their star rating.
+import { useState } from 'react'
 import { STATUS, DELIVERY, COURIER_FEE } from '../data/constants.js'
 import { formatCount, formatPKR, formatShort, isolate } from '../lib/format.js'
 import { ratingOf, ratingBy } from '../lib/ratings.js'
@@ -11,15 +12,25 @@ import { StarRow } from '../components/Stars.jsx'
 // One total at the top, like the Dashboard's numbers but smaller.
 function Total({ label, value, note, testId }) {
   return (
-    <div className="border-b border-line py-4 sm:pr-5 sm:even:border-l sm:even:pl-5 lg:border-b-0 lg:[&:not(:first-child)]:border-l lg:[&:not(:first-child)]:pl-5">
-      <p className="font-bold text-muted">{label}</p>
-      <p className="mt-1 font-display text-4xl font-bold tracking-tight tabular-nums" data-testid={testId}>{value}</p>
-      {note && <p className="mt-1 text-sm text-muted">{note}</p>}
+    <div className="border-b border-line py-3 pr-3 [&:nth-last-child(-n+2)]:border-b-0 lg:border-b-0 lg:[&:not(:first-child)]:border-l lg:[&:not(:first-child)]:pl-5">
+      <p className="text-sm font-bold text-muted">{label}</p>
+      <p className="font-display text-3xl font-bold tracking-tight tabular-nums" data-testid={testId}>{value}</p>
+      {note && <p className="text-sm text-muted max-sm:hidden">{note}</p>}
     </div>
   )
 }
 
+// How a delivery is filed in the list: finished well, still under way, or ended
+// without a delivery (declined, cancelled, refunded, disputed).
+const FILTERS = [
+  ['all', 'All', () => true],
+  ['active', 'In progress', (d) => [DELIVERY.AWAITING_ACCEPT, DELIVERY.AWAITING_PICKUP, DELIVERY.IN_TRANSIT].includes(d.status)],
+  ['delivered', 'Delivered', (d) => d.status === DELIVERY.DELIVERED],
+  ['ended', 'Ended', (d) => [DELIVERY.DECLINED, DELIVERY.CANCELLED, DELIVERY.REFUNDED, DELIVERY.DISPUTED].includes(d.status)],
+]
+
 export default function History({ state, profile }) {
+  const [filter, setFilter] = useState('all')
   const isSender = profile.role === 'sender'
   const { shipments, journeys, deliveries, ratings } = state
 
@@ -35,6 +46,8 @@ export default function History({ state, profile }) {
       j: journeys.find((x) => x.id === d.journeyId),
     }))
     .filter(({ s, j }) => s && j)
+  const test = FILTERS.find(([key]) => key === filter)[2]
+  const shown = mine.filter(({ d }) => test(d))
   const delivered = mine.filter(({ d }) => d.status === DELIVERY.DELIVERED)
   const money = delivered.reduce((sum, { d }) => sum + d.price, 0)
   const saved = delivered.reduce((sum, { d }) => sum + Math.max(0, COURIER_FEE - d.price), 0)
@@ -54,7 +67,7 @@ export default function History({ state, profile }) {
           : `Every parcel ${profile.name} has carried, what it earned and how senders rated the trip.`}
       </PageHeader>
 
-      <div className="grid border-y border-line sm:grid-cols-2 lg:grid-cols-4" data-testid="history-totals">
+      <div className="grid grid-cols-2 gap-x-4 border-y border-line lg:grid-cols-4" data-testid="history-totals">
         {isSender ? (
           <>
             <Total label="Parcels sent" value={formatCount(mineShipments.length)} testId="total-count"
@@ -74,12 +87,12 @@ export default function History({ state, profile }) {
               note="On trips that were happening anyway." />
           </>
         )}
-        <div className="py-4 sm:even:border-l sm:even:pl-5 lg:border-l lg:pl-5">
-          <p className="font-bold text-muted">Your rating</p>
-          <p className="mt-1 font-display text-4xl font-bold tracking-tight tabular-nums" data-testid="total-rating">
+        <div className="py-3 pr-3 lg:border-l lg:border-line lg:pl-5">
+          <p className="text-sm font-bold text-muted">Your rating</p>
+          <p className="font-display text-3xl font-bold tracking-tight tabular-nums" data-testid="total-rating">
             {myRating.count ? myRating.average : '—'}
           </p>
-          <p className="mt-1 text-sm text-muted">
+          <p className="text-sm text-muted max-sm:hidden">
             {myRating.count
               ? `From ${formatCount(myRating.count)} ${isSender ? (myRating.count === 1 ? 'carrier' : 'carriers') : (myRating.count === 1 ? 'sender' : 'senders')}.`
               : `No ratings yet. ${isSender ? 'Carriers' : 'Senders'} rate you after a delivery.`}
@@ -110,42 +123,61 @@ export default function History({ state, profile }) {
             </a>
           </div>
         ) : (
-          <ul className="mt-3 grid gap-3 sm:grid-cols-2">
-            {mine.map(({ d, s, j }, index) => {
-              const other = isSender ? j.carrierName : s.senderName
-              const given = ratingBy(ratings, d.id, profile.role)
-              const canRate = d.status === DELIVERY.DELIVERED && !given
-              return (
-                // Idea 31: the rows come in 50ms apart, like the Matches wave
-                // (only the first 8 wait, so a long list is never slow).
-                <li key={d.id} className="enter-rise"
-                  style={{ '--delay': `${Math.min(index, 7) * 50}ms`, '--rise': '6px', '--duration': '220ms' }}>
-                  <a href={`#/delivery/${d.id}`} className="card card-link block h-full text-ink no-underline"
-                    data-testid="history-item">
-                    <RouteCodes origin={s.origin} destination={s.destination} size="sm" />
-                    <p className="mt-3 text-sm text-muted">
-                      {s.weightKg} kg, {isSender ? 'carried by' : 'from'} {isolate(other)}, {formatShort(d.deliveredAt || d.createdAt)}.
-                    </p>
-                    <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-                      <span className="font-display text-2xl font-bold tabular-nums">{formatPKR(d.price)}</span>
-                      <StatusBadge status={d.status} />
-                    </div>
-                    {given && (
-                      <p className="mt-3 flex flex-wrap items-center gap-2 text-sm">
-                        <span className="text-muted">You rated {isolate(other)}</span>
-                        <StarRow stars={given.stars} />
-                      </p>
-                    )}
-                    {canRate && (
-                      <p className="mt-3 text-sm font-bold text-brand-ink underline underline-offset-2" data-testid="rate-now">
-                        Rate {isolate(other)}
-                      </p>
-                    )}
-                  </a>
-                </li>
-              )
-            })}
-          </ul>
+          <>
+            {/* Find a delivery without opening each one: filter by outcome */}
+            <div role="group" aria-label="Show deliveries" className="mt-3 flex flex-wrap gap-2">
+              {FILTERS.map(([key, label, test]) => {
+                const count = mine.filter(({ d }) => test(d)).length
+                return (
+                  <button key={key} type="button" aria-pressed={filter === key} data-testid={`filter-${key}`}
+                    onClick={() => setFilter(key)}
+                    className={`min-h-11 rounded-control border px-3 font-bold ${filter === key ? 'border-brand-ink bg-brand-ink text-surface' : 'border-line text-ink'}`}>
+                    {label} ({formatCount(count)})
+                  </button>
+                )
+              })}
+            </div>
+            {shown.length === 0 ? (
+              <p className="mt-4 text-muted">No deliveries in this group.</p>
+            ) : (
+              <ul className="mt-3 divide-y divide-line border-y border-line">
+                {shown.map(({ d, s, j }) => {
+                  const other = isSender ? j.carrierName : s.senderName
+                  const given = ratingBy(ratings, d.id, profile.role)
+                  const canRate = d.status === DELIVERY.DELIVERED && !given
+                  return (
+                    <li key={d.id}>
+                      <a href={`#/delivery/${d.id}`} className="block py-3 text-ink no-underline hover:bg-sunk active:bg-sunk sm:px-2"
+                        data-testid="history-item">
+                        {/* One row: route and date on the left, price and outcome on the right */}
+                        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+                          <RouteCodes origin={s.origin} destination={s.destination} size="sm" />
+                          <StatusBadge status={d.status} />
+                        </div>
+                        <div className="mt-1 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                          <p className="text-sm text-muted">
+                            {formatShort(d.deliveredAt || d.createdAt)}, {s.weightKg} kg, {isSender ? 'carried by' : 'from'} {isolate(other)}
+                          </p>
+                          <span className="font-display text-xl font-bold tabular-nums">{formatPKR(d.price)}</span>
+                        </div>
+                        {given && (
+                          <p className="mt-1 flex flex-wrap items-center gap-2 text-sm">
+                            <span className="text-muted">You rated {isolate(other)}</span>
+                            <StarRow stars={given.stars} />
+                          </p>
+                        )}
+                        {canRate && (
+                          <p className="mt-1 text-sm font-bold text-brand-ink underline underline-offset-2" data-testid="rate-now">
+                            Rate {isolate(other)}
+                          </p>
+                        )}
+                      </a>
+                    </li>
+                  )
+                })}
+              </ul>
+            )}
+          </>
         )}
       </section>
     </div>

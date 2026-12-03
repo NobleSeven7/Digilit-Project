@@ -5,6 +5,8 @@ import PageHeader from '../components/PageHeader.jsx'
 import { BASE_FEE, FEE_PER_KG, COURIER_FEE } from '../data/constants.js'
 import { formatPKR } from '../lib/format.js'
 import { serverEnabled } from '../lib/server.js'
+import { posthogEnabled } from '../lib/posthog.js'
+import { isWebhookConfigured } from '../lib/webhook.js'
 
 const TEAM = [
   ['Erhan Javed Khan', 'Project & Coordination Lead'],
@@ -27,7 +29,7 @@ export default function About() {
   return (
     <div>
       <PageHeader title="About this demo">
-        What RaastaShare is, who made it, and what happens to what you type here.
+        What this is, who made it, and what happens to what you type here.
       </PageHeader>
 
       <Topic title="A student prototype, not a real service">
@@ -89,7 +91,8 @@ export default function About() {
         </p>
       </Topic>
 
-      <Topic title="Usage statistics">
+      {posthogEnabled ? (
+        <Topic title="Usage statistics">
         <p>
           To see how the demo is used, the site sends <strong>anonymous usage events to
           PostHog</strong>, an analytics service, on its servers in the EU: pages visited, buttons
@@ -105,9 +108,20 @@ export default function About() {
           in your browser does. If your browser asks sites not to track you (&ldquo;Do Not
           Track&rdquo; or &ldquo;Global Privacy Control&rdquo;), nothing is sent.
         </p>
-      </Topic>
+        </Topic>
 
-      <Topic title="What is sent elsewhere">
+      ) : (
+        <Topic title="Usage statistics">
+          <p>
+            This copy of RaastaShare is not connected to PostHog, our analytics service, so it
+            <strong> sends no usage statistics</strong>. The public site does send anonymous ones; its
+            About page describes them.
+          </p>
+        </Topic>
+      )}
+
+      {isWebhookConfigured() ? (
+        <Topic title="What is sent elsewhere">
         <p>
           When you post a parcel or a journey, or a delivery is accepted, completed or
           reported, <strong>a record is sent through Make.com to a Google Sheet</strong> the team uses
@@ -120,7 +134,18 @@ export default function About() {
           Make.com to Google&rsquo;s Gemini AI</strong>, and it is saved in the same Sheet. Please
           describe the item only: no names, addresses or phone numbers.
         </p>
-      </Topic>
+        </Topic>
+
+      ) : (
+        <Topic title="What is sent elsewhere">
+          <p>
+            This copy is <strong>not connected to Make.com or the team&rsquo;s Google Sheet</strong>, so
+            nothing you post leaves this browser. &ldquo;Check with AI&rdquo; then uses a simple
+            keyword check on your device instead of sending your description anywhere. The public
+            site is connected, and its About page lists what it sends.
+          </p>
+        </Topic>
+      )}
 
       <Topic title="Removing your data">
         <p>
@@ -144,7 +169,7 @@ export default function About() {
       <Topic title="Photos and fonts">
         <p>
           The photo on the Home page is from Wikimedia Commons under a CC BY-SA licence,
-          credited under the photo. The fonts, IBM Plex Sans and IBM Plex Sans Condensed, are free under the
+          credited under the photo. The fonts, Bricolage Grotesque, Geist and JetBrains Mono, are free under the
           SIL Open Font License.
         </p>
       </Topic>

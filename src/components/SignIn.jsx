@@ -45,6 +45,7 @@ export default function SignIn() {
         {creating
           ? 'Senders post parcels; carriers post trips. You can use a different account for each.'
           : 'Sign in to send a parcel, offer space on a trip, or follow a delivery.'}
+        {' '}The accounts are real. Trips, codes and payments are simulated: no money moves and no parcel is carried.
       </PageHeader>
 
       <form onSubmit={handleSubmit} noValidate className="card max-w-md space-y-4">
@@ -90,13 +91,14 @@ export default function SignIn() {
         </button>
       </form>
 
-      <p className="mt-4">
-        {creating ? 'Already have an account? ' : 'New to RaastaShare? '}
-        <button type="button" className="font-bold text-brand-ink underline underline-offset-2"
+      {/* The other way in, as a button, so it is easy to see and to press */}
+      <div className="mt-6 max-w-md border-t border-line pt-4">
+        <p className="mb-2">{creating ? 'Already have an account?' : 'New to RaastaShare?'}</p>
+        <button type="button" className="btn btn-secondary w-full sm:w-auto"
           data-testid="sign-in-switch" onClick={() => switchMode(creating ? 'signin' : 'create')}>
-          {creating ? 'Sign in' : 'Create an account'}
+          {creating ? 'Sign in instead' : 'Create an account'}
         </button>
-      </p>
+      </div>
     </div>
   )
 }
