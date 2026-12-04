@@ -662,6 +662,11 @@ h1[tabindex="-1"]:focus { outline: none; }
 /* The padding leaves room for the tails of g, y and p (tight leading). */
 
 
+/* 12. The departure-board ticker slides one copy's width, for ever. */
+.route-ticker-track { animation: ticker-slide 40s linear infinite; }
+.route-ticker:hover .route-ticker-track { animation-play-state: paused; }
+@keyframes ticker-slide { to { transform: translateX(-50%); } }
+
 /* 14. The label that follows the mouse over the route list. */
 .cursor-label { opacity: 0; scale: .7; transition: opacity var(--dur-quick) var(--ease-out), scale var(--dur-quick) var(--ease-out); }
 .cursor-label.is-shown { opacity: 1; scale: 1; }
@@ -670,7 +675,8 @@ h1[tabindex="-1"]:focus { outline: none; }
   .code-sticker { opacity: 1; translate: none; animation: none !important; }
   .price-grow, .cursor-label { transition: none; }
   .page-fade-in { animation: none; }
-  .pass-dot::before, .torn-cover { animation: none !important; }
+  .pass-dot::before, .torn-cover, .route-ticker-track { animation: none !important; }
+  .route-ticker-track { flex-wrap: wrap; width: auto; row-gap: .5rem; }
 }
 
 /* ---- Motion: state changes on the Delivery, Matches, Send and Admin pages ----
@@ -893,21 +899,26 @@ html { overflow-x: clip; }
 .hero-corner { position: absolute; z-index: 3; margin: 0; }
 .hero-tl { top: 2.5rem; left: max(1.25rem, calc(50vw - 32rem)); max-width: 15ch; font-family: var(--font-display); font-weight: 500; font-size: clamp(1.35rem, 2.2vw, 2rem); line-height: 1.08; letter-spacing: -.03em; }
 .hero-tr { top: 2.75rem; right: max(1.25rem, calc(50vw - 32rem)); max-width: 30ch; text-align: right; font-size: .95rem; line-height: 1.5; color: var(--hero-soft); }
-.hero-bl, .hero-br { bottom: 2.5rem; display: grid; gap: .125rem; }
+.hero-bl, .hero-br { bottom: 1.5rem; display: grid; gap: .125rem; }
 .hero-bl { left: max(1.25rem, calc(50vw - 32rem)); }
 .hero-br { right: max(1.25rem, calc(50vw - 32rem)); text-align: right; }
 .hero-bl dt, .hero-br dt { font-size: 1rem; font-weight: 600; color: var(--hero-ink); }
 .hero-bl dd, .hero-br dd { margin: 0; font-family: var(--font-display); font-weight: 500; font-size: clamp(1.6rem, 2.6vw, 2.4rem); line-height: 1; letter-spacing: -.03em; }
 .hero-bl dd.hero-sm, .hero-br dd.hero-sm { font: 400 .9rem var(--font-body); letter-spacing: 0; color: var(--hero-soft); margin-top: .25rem; }
 .hero-phone {
-  position: absolute; z-index: 2; left: 50%; top: 3rem; width: 20.5rem; min-height: 41.5rem;
-  border: 10px solid var(--phone-edge); border-radius: var(--radius-phone); background: var(--phone-bg); overflow: hidden;
+  /* Nearly the whole phone shows: its height follows the hero, and the glass
+     dock overlaps only its bottom edge. */
+  position: absolute; z-index: 2; left: 50%; top: 1.25rem; height: calc(100% - 6rem); aspect-ratio: 9 / 18; width: auto;
+  border: 9px solid var(--phone-edge); border-radius: var(--radius-phone); background: var(--phone-bg); overflow: hidden;
   /* one directional key light, upper left: a long soft shadow to the lower right */
   box-shadow: 34px 54px 70px -18px rgb(0 0 0 / .55), 10px 16px 24px -8px rgb(0 0 0 / .4);
   transform: translateX(-50%); animation: hero-drift 7s ease-in-out infinite alternate;
 }
 .hero-phone::before { content: ''; position: absolute; top: .5rem; left: 50%; width: 5.25rem; height: 1.4rem; border-radius: 999px; background: #000; transform: translateX(-50%); z-index: 2; }
-.hero-phone-screen { display: grid; gap: .75rem; align-content: start; padding: 3.25rem 1rem 1rem; color: var(--color-ink); }
+.hero-phone-screen { display: grid; gap: .4rem; align-content: start; padding: 2.4rem .625rem .625rem; color: var(--color-ink); font-size: .75rem; line-height: 1.3; }
+.hero-phone-pill { justify-self: start; display: inline-flex; align-items: center; gap: .375rem; padding: .25rem .625rem; border-radius: 999px; background: var(--color-brand-tint); color: var(--color-brand-ink); font-weight: 600; }
+.hero-phone-card { border: 1px solid var(--color-line); border-radius: .75rem; background: var(--color-surface); padding: .5rem .625rem; }
+.hero-phone-checks { border-radius: .75rem; background: var(--color-brand); color: white; padding: .5rem .625rem; font-weight: 600; }
 @keyframes hero-drift {
   from { transform: translateX(-50%) translateY(0) rotate(-1.2deg); }
   to { transform: translateX(-50%) translateY(-14px) rotate(1.2deg); }
@@ -915,13 +926,13 @@ html { overflow-x: clip; }
 /* The finder is one frosted glass dock (apple-design material): blur, a bright
    top edge, and a solid fallback for people who ask for less transparency. */
 .hero-dock {
-  position: absolute; z-index: 4; left: 50%; bottom: 2.5rem; transform: translateX(-50%);
-  width: min(38.75rem, calc(100% - 2.5rem)); display: grid; grid-template-columns: 1fr 1fr auto; gap: .375rem; padding: .5rem;
+  position: absolute; z-index: 4; left: 50%; bottom: 1.25rem; transform: translateX(-50%);
+  width: min(36rem, calc(100% - 2.5rem)); display: grid; grid-template-columns: 1fr 1fr auto; gap: .25rem; padding: .375rem;
   border-radius: 1.375rem; background: rgb(8 40 38 / .58); border: 1px solid rgb(255 255 255 / .3);
   -webkit-backdrop-filter: blur(22px) saturate(170%); backdrop-filter: blur(22px) saturate(170%);
   box-shadow: inset 0 1px 0 rgb(255 255 255 / .4), 0 18px 40px rgb(0 0 0 / .35);
 }
-.hero-dock-field { display: grid; gap: .125rem; padding: .5rem 1rem; border-radius: .875rem; min-width: 0; }
+.hero-dock-field { display: grid; gap: 0; padding: .375rem .875rem; border-radius: .875rem; min-width: 0; }
 .hero-dock-field + .hero-dock-field { border-left: 1px solid rgb(255 255 255 / .18); }
 .hero-dock-field label { font-size: .8125rem; color: var(--hero-soft); }
 .hero-dock-field select { appearance: none; border: 0; background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23F3F1ED' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E") right .25rem center / .75rem no-repeat; padding-right: 1.5rem !important; color: var(--hero-ink); font: 600 1.05rem var(--font-display); padding: 0; outline-offset: 4px; min-width: 0; }
@@ -940,7 +951,7 @@ html { overflow-x: clip; }
   .hero-dock { order: 2; width: 100%; margin-top: 1.25rem; grid-template-columns: 1fr 1fr; }
   /* the word is about 5.65em wide: size it to the space inside the hero padding so the last letter is not clipped */
   .hero-giant { order: 3; margin-top: 2rem; font-size: calc((100vw - 2.5rem) / 5.7); line-height: .8; }
-  .hero-phone { order: 4; width: 17rem; min-height: 33rem; margin: -1.25rem auto 0; animation-name: hero-drift-m; }
+  .hero-phone { order: 4; width: 17rem; height: auto; aspect-ratio: auto; min-height: 33rem; margin: -1.25rem auto 0; animation-name: hero-drift-m; }
   .hero-tr, .hero-bl, .hero-br { display: none; }
   .hero-dock-go { grid-column: 1 / -1; height: 3rem; }
   @keyframes hero-drift-m { from { transform: translateY(0) rotate(-1.2deg); } to { transform: translateY(-10px) rotate(1.2deg); } }

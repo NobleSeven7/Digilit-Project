@@ -6,7 +6,7 @@
 //   5 a hollow price filling with ink on scroll   (InkFill)
 //   7 a torn kraft cover peeling off a black band (TornCover)
 //   8 Home fading in on the first visit           (usePageFade)
-//  12 a still strip of routes and road times      (RouteStrip)
+//  12 a departure-board ticker of routes          (RouteTicker)
 //  13 the photo moving slower than the page       (useParallax)
 //  14 a label following the mouse                 (CursorLabel)
 // (4, 6, 9 and 11 were on the old Home map, which is gone.)
@@ -252,21 +252,27 @@ export function usePageFade(play) {
   return play && !reduced ? 'page-fade-in' : ''
 }
 
-// 12. A black departure-board strip with every route and its road time.
-// It stands still (4 Dec 2026: it used to slide for ever, which a second
-// moving thing on Home and no way to stop it on a phone). The routes wrap
-// into rows, so every code and time stays readable at 390px. Decorative: the
-// same routes are listed in "Routes we cover", so screen readers skip it.
-export function RouteStrip({ items }) {
+// 12. A departure-board strip with every route and its road time, sliding
+// sideways. It stops while the pointer is over it. With reduced motion it is a
+// still list that wraps. Decorative: the same routes are listed in "Routes we
+// cover", so screen readers skip it.
+export function RouteTicker({ items }) {
+  const reduced = useReducedMotion()
+  // Moving: the list twice in a row, so sliding by one copy's width loops
+  // without a jump. Still: the list once.
+  const shown = reduced ? items : [...items, ...items]
   return (
-    <ul aria-hidden="true" className="route-strip grid gap-x-8 gap-y-2 rounded-surface bg-brand px-4 py-3 font-mono text-sm text-white sm:grid-cols-2 sm:px-5 lg:grid-cols-3" data-testid="route-strip">
-      {items.map((item) => (
-        <li key={item.key} className="flex min-w-0 flex-wrap items-center justify-between gap-x-3">
-          <span className="font-semibold">{item.codes}</span>
-          <span className="text-on-brand-soft">{item.time}</span>
-        </li>
-      ))}
-    </ul>
+    <div aria-hidden="true" className="route-ticker overflow-hidden rounded-surface bg-brand py-3 font-mono text-white" data-testid="route-ticker">
+      <div className="route-ticker-track flex w-max">
+        {shown.map((item, index) => (
+          <span key={index} className="inline-flex shrink-0 items-center gap-3 pl-10">
+            <span className="font-semibold">{item.codes}</span>
+            <span className="size-2 rounded-full bg-hold" />
+            <span className="text-on-brand-soft">{item.time}</span>
+          </span>
+        ))}
+      </div>
+    </div>
   )
 }
 
