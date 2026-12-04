@@ -16,6 +16,8 @@ import StatusBadge from '../components/StatusBadge.jsx'
 import { VehicleIcon, ChevronDownIcon } from '../components/Icons.jsx'
 import posthog, { posthogEnabled } from '../lib/posthog.js'
 import { ratingForCarrier } from '../lib/ratings.js'
+import { capacityUnavailable, ratingsUnavailable } from '../lib/availability.js'
+import Unavailable from '../components/Unavailable.jsx'
 import { StarRow } from '../components/Stars.jsx'
 
 // The score out of 100, with a small bar that fills to the same amount.
@@ -41,6 +43,7 @@ function ScoreBadge({ total }) {
 // carrier nobody has rated yet says so in small text.
 // Shown, not scored: the ranking stays the four published rules.
 function CarrierRating({ rating }) {
+  if (rating.unavailable) return <p className="mt-0.5 text-sm text-muted" data-testid="carrier-rating" data-unavailable="true">Rating unavailable right now</p>
   if (!rating.count) return <p className="mt-0.5 text-sm text-muted" data-testid="carrier-rating">No ratings yet</p>
   return (
     <p className="mt-1 flex flex-wrap items-center gap-x-2" data-testid="carrier-rating"
@@ -240,7 +243,7 @@ function ShowAll({ total, onClick }) {
   )
 }
 
-export default function Matches({ state, save, id, profile, setProfile }) {
+export default function Matches({ state, save, id, profile, setProfile, reload }) {
   // Which lists are opened in full: "shipmentId:eligible" / "shipmentId:other".
   const [opened, setOpened] = useState([])
 
@@ -269,6 +272,18 @@ export default function Matches({ state, save, id, profile, setProfile }) {
           <p>No parcels yet. Post one to see ranked carriers.</p>
           <a href="#/sender" className="btn btn-primary mt-4">Post a parcel</a>
         </div>
+      </div>
+    )
+  }
+
+  // The space already booked on each trip comes from the database. If that call
+  // failed, show nothing that depends on it (a trip would look emptier than it
+  // is) and let the person try again.
+  if (capacityUnavailable(state)) {
+    return (
+      <div>
+        <PageHeader title="Matches">Carriers are ranked once we can check how much space is left on each trip.</PageHeader>
+        <Unavailable what="Space left on trips" onRetry={reload} testId="capacity-unavailable" />
       </div>
     )
   }
@@ -304,6 +319,7 @@ export default function Matches({ state, save, id, profile, setProfile }) {
 
   // Sender picks a carrier: create a delivery that both sides must accept.
   function handleRequest(journey) {
+    if (capacityUnavailable(state)) return
     const { newState, delivery: newDelivery } = startDelivery(state, shipment, journey)
     save(newState)
     if (posthogEnabled) {
@@ -399,6 +415,9 @@ export default function Matches({ state, save, id, profile, setProfile }) {
           </div>
         ) : (
           <>
+            {ratingsUnavailable(state) && (
+              <div className="mb-4"><Unavailable what="Carrier ratings" onRetry={reload} testId="ratings-unavailable" /></div>
+            )}
             <ol className="space-y-4" key={shipment.id}>
               {shownOffered.map((result, index) => (
                 <CarrierCard key={result.journey.id} result={result} rank={index + 1} wave={wave.on}

@@ -190,11 +190,10 @@ test('carrier ratings: per carrier account, only what senders left, one decimal'
   assert.deepEqual(ratingForCarrier(sState.journeys[0], sState, true), { average: 5, count: 1 })
 })
 
-// ---- Asking the database, and falling back when it cannot answer ----
-import { loadSummaries, notInstalled } from '../../src/lib/summaryCalls.js'
+// ---- Asking the database. A failed call is "unavailable", never a guess ----
+import { loadSummaries } from '../../src/lib/summaryCalls.js'
 
 test('all four summaries load when the functions exist', async () => {
-  notInstalled.clear()
   const answers = {
     trip_space: [{ journey_id: 'j1', booked_kg: 2 }], waiting_parcels: [],
     carrier_ratings: [{ carrier_id: 'c1', average: 4, n: 2 }],
@@ -208,19 +207,15 @@ test('all four summaries load when the functions exist', async () => {
   assert.equal(s.totals.shipments, 1)
 })
 
-test('a missing function gives null (the app falls back) and is not asked again', async () => {
-  notInstalled.clear()
+test('a missing function or a failed call gives null, and is asked again next time', async () => {
   let calls = 0
   const fake = { rpc: async () => { calls += 1; return { data: null, error: { code: 'PGRST202', message: 'Could not find the function' } } } }
   assert.deepEqual(await loadSummaries(fake), { tripSpace: null, waiting: null, carrierRatings: null, totals: null })
-  assert.equal(calls, 4)
   await loadSummaries(fake)
-  assert.equal(calls, 4, 'not asked again')
-  notInstalled.clear()
+  assert.equal(calls, 8, 'every summary is asked again on a retry')
 })
 
-test('a failed call or a thrown error also gives null, without hiding the other summaries', async () => {
-  notInstalled.clear()
+test('a failed call or a thrown error gives null for that summary only; an empty answer is valid', async () => {
   const fake = { rpc: async (name) => {
     if (name === 'trip_space') throw new Error('network down')
     if (name === 'waiting_parcels') return { data: null, error: { code: '500', message: 'oops' } }
@@ -229,7 +224,6 @@ test('a failed call or a thrown error also gives null, without hiding the other 
   const s = await loadSummaries(fake)
   assert.equal(s.tripSpace, null)
   assert.equal(s.waiting, null)
-  assert.deepEqual(s.carrierRatings, {})
+  assert.deepEqual(s.carrierRatings, {}, 'an empty list of ratings is a successful result')
   assert.equal(s.totals, null)
-  assert.equal(notInstalled.size, 0, 'a failed call is retried next time')
 })

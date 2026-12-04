@@ -2,6 +2,7 @@
 // Step 1: check each carrier against four eligibility rules.
 // Step 2: give every carrier that passed all four a score out of 100, and rank them.
 import { HOLDS_SPACE } from './summaries.js'
+import { capacityUnavailable } from './availability.js'
 import {
   VEHICLES, PERISHABLE_MAX_TRIP_HOURS, TIME_BUFFER_HOURS, DELIVERY, tripHours,
 } from '../data/constants.js'
@@ -165,6 +166,10 @@ export function bookedKg(journey, state, exceptShipmentId = null) {
   // With real accounts the database adds up everyone's bookings for us
   // (state.summaries.tripSpace, see src/lib/summaries.js); we only take away
   // the one parcel we were asked to leave out, which this person can see.
+  // If that call failed there is no safe number: report the trip as full, so no
+  // carrier can look available. Screens say "unavailable" and offer a retry
+  // (capacityUnavailable) instead of showing this.
+  if (capacityUnavailable(state)) return Infinity
   const fromDatabase = state.summaries?.tripSpace
   if (fromDatabase) {
     const left = state.deliveries

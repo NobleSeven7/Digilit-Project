@@ -3,6 +3,8 @@
 import { STATUS, DELIVERY, COURIER_FEE, FLAG_AFTER_HOURS } from '../data/constants.js'
 import { formatPKR, formatDateTime, isolate, formatCount } from '../lib/format.js'
 import { dashboardTotalsFrom } from '../lib/summaries.js'
+import { totalsUnavailable } from '../lib/availability.js'
+import Unavailable from '../components/Unavailable.jsx'
 import { visibleDeliveries, visibleShipments, recentDeliveries, hidesSenderName, SENDER_HIDDEN } from '../lib/access.js'
 import PageHeader from '../components/PageHeader.jsx'
 import StatusBadge, { statusTone } from '../components/StatusBadge.jsx'
@@ -69,7 +71,7 @@ function Metric({ label, value, note, testId }) {
   )
 }
 
-export default function Dashboard({ state, profile, setProfile }) {
+export default function Dashboard({ state, profile, setProfile, reload }) {
   const { shipments, journeys, deliveries } = state
 
   // The totals count everyone's records, with no names. With real accounts they
@@ -77,7 +79,11 @@ export default function Dashboard({ state, profile, setProfile }) {
   // whose database functions are not installed yet, work them out here. The
   // calculations (matches, savings percentage, capacity use, matching time) are
   // written out in src/lib/summaries.js.
-  const totals = state.summaries?.totals ?? dashboardTotalsFrom(state)
+  // If that call failed, the totals are unavailable: they are not worked out from
+  // the records this account can read, which would pass for a global result.
+  const noTotals = totalsUnavailable(state)
+  const totals = noTotals ? dashboardTotalsFrom({ shipments: [], journeys: [], deliveries: [] })
+    : (state.summaries?.totals ?? dashboardTotalsFrom(state))
   const averageMs = totals.avgMatchingMs ?? 0
   const averageUtilisation = totals.avgUtilisationPct == null ? 0 : Math.round(totals.avgUtilisationPct)
 
@@ -152,6 +158,9 @@ export default function Dashboard({ state, profile, setProfile }) {
       </section>
 
       <h2 className="mt-10 text-xl font-bold">The numbers so far</h2>
+      {noTotals ? (
+        <div className="mt-3 max-w-2xl"><Unavailable what="The totals" onRetry={reload} testId="totals-unavailable" /></div>
+      ) : (<>
       <p className="mt-1 text-muted" data-testid="totals-scope">These totals count every parcel, trip and delivery in RaastaShare, not only yours.</p>
       <div className="mt-2 grid border-y border-line sm:grid-cols-2 lg:grid-cols-4">
         <Metric label="Total shipments" value={formatCount(totals.shipments)} testId="metric-shipments"
@@ -214,6 +223,7 @@ export default function Dashboard({ state, profile, setProfile }) {
           </p>
         </section>
       </div>
+      </>)}
 
       {/* The newest deliveries, each drawn as its own small road */}
       <section className="mt-12" data-testid="recent-deliveries">
