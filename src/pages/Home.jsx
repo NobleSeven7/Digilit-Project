@@ -826,7 +826,7 @@ function HeroPremium({ route, onChange, onGo }) {
               <p className="text-sm text-muted">{journey.vehicleType}, {journey.spareKg} kg spare{index === 0 ? ', best match' : ''}</p>
             </div>
           ))}
-          <p className="flex items-center gap-2 rounded-surface bg-brand p-3 text-sm text-white"><CheckIcon size={16} /> Checked against four rules</p>
+          <p className="hero-phone-rules flex items-center gap-2 rounded-surface bg-brand p-3 text-sm text-white"><CheckIcon size={16} /> Checked against four rules</p>
         </div>
       </div>
       <dl className="hero-corner hero-bl"><dt>Simulated fee</dt><dd>{fee}</dd><dd className="hero-sm">held until delivery</dd></dl>
