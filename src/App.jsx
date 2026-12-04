@@ -211,9 +211,11 @@ export default function App() {
 
   // Shared backend: pages other than Home and About need an account.
   const needsAccount = serverEnabled && !profile && (page === SIGN_IN_PAGE || !OPEN_PAGES.includes(page in pages ? page : 'home'))
-  // Signed out (or still checking, on a page that needs an account): the
-  // header drops the app tabs and offers About and Sign in.
-  const signedOut = needsAccount || (serverEnabled && profile === null)
+  // Signed out, or still checking who is signed in (profile is undefined at
+  // first): the header shows the public links only, About and Sign in. The
+  // role tabs appear once a signed-in profile is confirmed. Demo mode always
+  // has a profile, so it keeps the tabs.
+  const signedOut = serverEnabled && !profile
   let content = pages[page] || <Home {...pageProps} />
   if (needsAccount) content = profile === undefined ? <p className="text-muted">Loading…</p> : <SignIn />
 
