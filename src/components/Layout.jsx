@@ -166,7 +166,7 @@ function focusHeading() {
   heading.focus({ preventScroll: true })
 }
 
-export default function Layout({ currentPage, signedOutGate, onReset, profile, setProfile, onSignOut, saveFailed, serverProblem, deliveryWaiting, children }) {
+export default function Layout({ currentPage, signedOut, signedOutGate, onReset, profile, setProfile, onSignOut, saveFailed, serverProblem, deliveryWaiting, children }) {
   // After a page change (not on the first load): new title, focus on its heading.
   const firstPage = useRef(true)
   useEffect(() => {
@@ -180,7 +180,7 @@ export default function Layout({ currentPage, signedOutGate, onReset, profile, s
   // Name of the page we are on (shown in the phone header, where there is no top menu).
   // Signed out and asked to sign in: no app tabs and no page badge, only the
   // logo (Home), About and the theme switch.
-  const current = signedOutGate ? undefined : NAV_ITEMS.find((item) => item.page === currentPage)
+  const current = signedOut ? undefined : NAV_ITEMS.find((item) => item.page === currentPage)
   // Signed out (shared backend): the sender pages are shown, and ask to sign in.
   const menu = menuFor(profile?.role ?? 'sender', Boolean(profile?.isAdmin))
   // Phones: the header slides away while scrolling down (see .site-header).
@@ -190,7 +190,7 @@ export default function Layout({ currentPage, signedOutGate, onReset, profile, s
   // Phone tab bar: at most five tabs, so every label fits whole in a 44px+
   // target. Six (a sender who is also admin) would clip "Dashboard", so the
   // Admin tab moves to a footer tile instead.
-  const phoneItems = signedOutGate ? [] : [...menu.own, ...menu.team]
+  const phoneItems = signedOut ? [] : [...menu.own, ...menu.team]
   const phoneTabs = phoneItems.length > 5 ? phoneItems.filter((item) => item.page !== 'admin') : phoneItems
   const adminInFooter = phoneItems.length > 5
 
@@ -218,17 +218,25 @@ export default function Layout({ currentPage, signedOutGate, onReset, profile, s
                 {current.label}
               </span>
             )}
-            {signedOutGate && (
-              <a href="#/about" aria-current={currentPage === 'about' ? 'page' : undefined}
-                className="flex min-h-11 items-center rounded-control px-3 stamp text-on-brand-soft hover:bg-brand-dark hover:text-white">
-                About
-              </a>
+            {signedOut && (
+              <>
+                <a href="#/about" aria-current={currentPage === 'about' ? 'page' : undefined}
+                  className={`flex min-h-11 items-center rounded-control px-3 stamp hover:bg-brand-dark hover:text-white ${currentPage === 'about' ? 'bg-surface text-brand-ink hover:text-white' : 'text-on-brand-soft'}`}>
+                  About
+                </a>
+                {!signedOutGate && (
+                  <a href="#/signin" data-testid="header-sign-in"
+                    className="flex min-h-11 items-center rounded-control px-3 stamp text-on-brand-soft hover:bg-brand-dark hover:text-white">
+                    Sign in
+                  </a>
+                )}
+              </>
             )}
             <ThemeSwitch />
           </div>
           {/* Desktop navigation (hidden on phones). The current page is a white tab
               with a short red bar under its name; the others are plain text. */}
-          {!signedOutGate && <nav aria-label="Main" className="hidden flex-wrap items-center gap-1 md:ml-auto md:flex">
+          {!signedOut && <nav aria-label="Main" className="hidden flex-wrap items-center gap-1 md:ml-auto md:flex">
             {[...menu.own, ...menu.team].map((item, index) => (
               <a
                 key={item.page}
@@ -304,8 +312,8 @@ export default function Layout({ currentPage, signedOutGate, onReset, profile, s
               </ul>
             </details>
             <FooterTile href="#/about" testId="about-link" title="About this demo" text="Who made it, and what is real and what is simulated." />
-            <FooterTile href="#/sender" title="Post a parcel" text="Find a traveller already going your way." />
-            <FooterTile href="#/carrier" title="Post a journey" text="Earn from the space you have spare." />
+            <FooterTile href="#/sender" title="Post a parcel" text={signedOut ? 'Sign in to find a traveller already going your way.' : 'Find a traveller already going your way.'} />
+            <FooterTile href="#/carrier" title="Post a journey" text={signedOut ? 'Sign in to earn from the space you have spare.' : 'Earn from the space you have spare.'} />
             {adminInFooter && <FooterTile href="#/admin" testId="admin-link" title="Admin" text="Review parcels and accounts." />}
           </div>
           <div className="mt-6 flex flex-col gap-3 text-sm text-muted sm:flex-row sm:items-center sm:justify-between">
@@ -333,14 +341,14 @@ export default function Layout({ currentPage, signedOutGate, onReset, profile, s
         </div>
         {/* Idea 20: the name, huge, cut off by the bottom edge. A picture of
             the name (the real one is above), so screen readers skip it. */}
-        <div aria-hidden="true" className={`footer-wordmark mx-auto max-w-5xl safe-x ${signedOutGate ? '' : 'mb-[calc(3.5625rem+env(safe-area-inset-bottom))] md:mb-0'}`}>
+        <div aria-hidden="true" className={`footer-wordmark mx-auto max-w-5xl safe-x ${signedOut ? '' : 'mb-[calc(3.5625rem+env(safe-area-inset-bottom))] md:mb-0'}`}>
           <p className="whitespace-nowrap font-display font-bold leading-none tracking-[-0.04em] text-ink select-none">RaastaShare</p>
         </div>
       </footer>
 
       {/* Phone navigation: a tab bar fixed to the bottom of the screen. The
           padding keeps the tabs above an iPhone's home bar. */}
-      {!signedOutGate && <nav aria-label="Main" className="tabbar fixed inset-x-0 bottom-0 z-10 flex border-t border-line bg-surface [overflow-x:clip] md:hidden"
+      {!signedOut && <nav aria-label="Main" className="tabbar fixed inset-x-0 bottom-0 z-10 flex border-t border-line bg-surface [overflow-x:clip] md:hidden"
         style={{ paddingBottom: 'env(safe-area-inset-bottom)', paddingLeft: 'env(safe-area-inset-left)', paddingRight: 'env(safe-area-inset-right)' }}>
         {phoneTabs.map((item, index) => (
           <a
