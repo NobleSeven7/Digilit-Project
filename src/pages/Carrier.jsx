@@ -19,6 +19,8 @@ import SuccessTick from '../components/SuccessTick.jsx'
 import RouteJoin from '../components/RouteJoin.jsx'
 import posthog, { posthogEnabled } from '../lib/posthog.js'
 import { waitingParcelsFrom } from '../lib/summaries.js'
+import { capacityUnavailable, waitingUnavailable } from '../lib/availability.js'
+import Unavailable from '../components/Unavailable.jsx'
 
 
 // Largest spare capacity accepted for a car or van (kg).
@@ -65,8 +67,9 @@ function parcelsFor(state, journey, profile) {
   // admin has allowed it.
   // Only what the four rules and the fee need: no sender name until that
   // sender sends a request. With real accounts the database lists them
-  // (state.summaries.waiting); otherwise the same list is worked out here.
-  const waiting = state.summaries?.waiting ?? waitingParcelsFrom(state, profile)
+  // (state.summaries.waiting); the demo works the same list out here. If that
+  // call failed the page shows "unavailable" and never reaches this list.
+  const waiting = state.summaries ? (state.summaries.waiting ?? []) : waitingParcelsFrom(state, profile)
   const results = waiting.map((shipment) => ({ shipment, ...evaluateCarrier(shipment, journey) }))
   const declined = (r) => r.shipment.rejectedJourneyIds.includes(journey.id)
   const fits = results.filter((r) => r.eligible && !declined(r))
@@ -105,6 +108,7 @@ function FailedRules({ rules }) {
 // Under the page title: a carrier who already has a journey sees at once
 // what is waiting for it, with a jump to the list (which sits below the form).
 function JourneySummary({ state, profile, carrierName, journeyId, onJump }) {
+  if (capacityUnavailable(state) || waitingUnavailable(state)) return null
   const journeys = openJourneys(state, carrierName)
   const journey = journeys.find((j) => j.id === journeyId) || journeys[0]
   if (!journey) return null
@@ -126,7 +130,7 @@ function JourneySummary({ state, profile, carrierName, journeyId, onJump }) {
   )
 }
 
-function JourneyParcels({ state, save, profile, carrierName, journeyId, onPick }) {
+function JourneyParcels({ state, save, profile, carrierName, journeyId, onPick, reload }) {
   const journeys = openJourneys(state, carrierName)
   // Show the picked journey if it is one of them, else the newest.
   const journey = journeys.find((j) => j.id === journeyId) || journeys[0]
@@ -142,10 +146,26 @@ function JourneyParcels({ state, save, profile, carrierName, journeyId, onPick }
     )
   }
 
+  // Which parcels fit depends on the space booked on trips and on the list of
+  // waiting parcels, both from the database. If either call failed, offer nothing
+  // that depends on them until it works again.
+  if (capacityUnavailable(state) || waitingUnavailable(state)) {
+    return (
+      <section className="mt-10" data-testid="journey-parcels">
+        <h2 className="text-2xl font-bold">Parcels for your journey</h2>
+        <div className="mt-3 max-w-2xl">
+          <Unavailable what={capacityUnavailable(state) ? 'Space left on trips' : 'The list of waiting parcels'}
+            onRetry={reload} testId={capacityUnavailable(state) ? 'capacity-unavailable' : 'waiting-unavailable'} />
+        </div>
+      </section>
+    )
+  }
+
   const { requests, fits, others, declined } = parcelsFor(state, journey, profile)
 
   // The carrier offers to carry a parcel. The sender still has to accept.
   function handleOffer(shipment) {
+    if (capacityUnavailable(state)) return
     const { newState, delivery } = startDelivery(state, shipment, journey, 'carrier')
     save(newState)
     if (posthogEnabled) {
@@ -270,7 +290,7 @@ function JourneyParcels({ state, save, profile, carrierName, journeyId, onPick }
   )
 }
 
-export default function Carrier({ state, save, profile, setProfile }) {
+export default function Carrier({ state, save, profile, setProfile, reload }) {
   const carrierName = profile.name // the signed-in demo carrier
   const [origin, setOrigin] = useState('Islamabad')
   const [destination, setDestination] = useState('Lahore')
@@ -484,7 +504,7 @@ export default function Carrier({ state, save, profile, setProfile }) {
       {/* The carrier's side of matching: parcels for one of the open journeys */}
       <div ref={parcelList} className="scroll-mt-4">
         <JourneyParcels state={state} save={save} profile={profile} carrierName={carrierName}
-          journeyId={journeyId} onPick={setJourneyId} />
+          journeyId={journeyId} onPick={setJourneyId} reload={reload} />
       </div>
     </div>
   )

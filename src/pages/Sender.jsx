@@ -14,6 +14,8 @@ import RoleNotice from '../components/RoleNotice.jsx'
 import RouteJoin from '../components/RouteJoin.jsx'
 import CityMap from '../components/CityMap.jsx'
 import { CheckIcon } from '../components/Icons.jsx'
+import Unavailable from '../components/Unavailable.jsx'
+import { capacityUnavailable } from '../lib/availability.js'
 import posthog, { posthogEnabled } from '../lib/posthog.js'
 
 // Shows how many checklist lines are ticked. Amber while incomplete, green when done.
@@ -58,7 +60,10 @@ function routeFromAddress(id) {
   return from && to && from !== to ? { from, to } : null
 }
 
-export default function Sender({ state, save, id, profile, setProfile }) {
+export default function Sender({ state, save, id, profile, setProfile, reload }) {
+  // Whether a trip has room is decided from the space booked on it. If the
+  // database could not tell us, do not post a parcel (its status would be a guess).
+  const noCapacity = capacityUnavailable(state)
   // One piece of state per form field.
   const senderName = profile.name // the signed-in demo sender
   const chosenRoute = routeFromAddress(id)
@@ -156,6 +161,7 @@ export default function Sender({ state, save, id, profile, setProfile }) {
 
   function handleSubmit(event) {
     event.preventDefault() // stop the browser from reloading the page
+    if (noCapacity) return
 
     // Check the inputs and explain any problem in plain words.
     for (const field of ['route', 'weight', 'deadline']) {
@@ -174,6 +180,7 @@ export default function Sender({ state, save, id, profile, setProfile }) {
 
   // Save the shipment, run matching, log it and open the results.
   function post(type) {
+    if (noCapacity) return
     if (posted.current) return // already posted (e.g. a double tap)
     posted.current = true
 
@@ -246,6 +253,12 @@ export default function Sender({ state, save, id, profile, setProfile }) {
         Post your parcel to see which carriers can take it from {origin} to {destination}.
         Tell us what you are sending and when it must leave.
       </PageHeader>
+
+      {noCapacity && (
+        <div className="mb-6">
+          <Unavailable what="Space left on trips" onRetry={reload} testId="capacity-unavailable" />
+        </div>
+      )}
 
       {/* minmax(0, 1fr): a column never grows past the screen because of what is
           in it (with very large text, a city list or the map would otherwise
@@ -477,7 +490,7 @@ export default function Sender({ state, save, id, profile, setProfile }) {
               </button>
             </div>
           ) : (
-            <button type="submit" className="btn btn-primary w-full" disabled={!allTicked}
+            <button type="submit" className="btn btn-primary w-full" disabled={!allTicked || noCapacity}
               data-testid="post-shipment">
               Post parcel and see matches
             </button>

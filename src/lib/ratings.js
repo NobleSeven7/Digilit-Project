@@ -2,6 +2,7 @@
 // carrier rates the sender, once each, 1 to 5 stars.
 // No network here, so the unit tests can check it.
 import { takesPartIn } from './access.js'
+import { ratingsUnavailable } from './availability.js'
 
 // A person's average and how many ratings it is based on, e.g.
 // { average: 4.5, count: 2 }, or { average: null, count: 0 } for nobody yet.
@@ -38,6 +39,8 @@ export function ratingForCarrier(journey, state, live) {
   if (!live) return ratingOf(journey.carrierName, state.ratings)
   if (!journey.carrierId) return averageOf([])
   // The database already worked out each carrier's average (carrier_ratings).
+  // If that call failed, say so: "No ratings yet" would be a false global answer.
+  if (ratingsUnavailable(state)) return { average: null, count: 0, unavailable: true }
   const fromDatabase = state.summaries?.carrierRatings
   if (fromDatabase) return fromDatabase[journey.carrierId] || averageOf([])
   const onTheirs = new Set(state.deliveries.filter((d) => {
@@ -52,7 +55,8 @@ export const ratingBy = (ratings, deliveryId, raterRole) =>
   (ratings || []).find((r) => r.deliveryId === deliveryId && r.raterRole === raterRole)
 
 // "4.5 from 2 ratings" / "5 from 1 rating"
-export function ratingText({ average, count }) {
+export function ratingText({ average, count, unavailable }) {
+  if (unavailable) return 'Rating unavailable'
   if (count === 0) return 'No ratings yet'
   return `${average} from ${count} ${count === 1 ? 'rating' : 'ratings'}`
 }

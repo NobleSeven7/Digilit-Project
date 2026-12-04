@@ -64,12 +64,12 @@ I also broke the SQL on purpose (wrong savings divisor, a missing booked status)
 
 1. In Supabase > SQL Editor, in a new tab, run `database/08-read-functions.sql`.
 2. In another new tab, run `database/tests-08.sql`: only PASS lines, nothing kept. An error starting FAIL means stop.
-3. Merge this PR (the site deploys). With the functions installed the live app uses them; without them it works the numbers out itself, so steps 1 and 3 can happen in either order.
+3. Merge this PR (the site deploys). With the functions installed the live app uses them. (Merged as written, a missing function made the app work the numbers out itself. From PR 99 on it says "unavailable" and offers a retry instead, see `read-access-phase-b.md`.)
 4. Open the Dashboard and Matches as a sender and as a carrier: the totals and the space left should look as they did before.
 
 ## Rollback order
 
-1. Revert this PR (or leave it: the app falls back on its own if the functions are gone).
+1. Revert this PR. (Do not drop the functions while the app still needs them: from PR 99 on, live screens show "unavailable" without them.)
 2. In SQL Editor run `database/08-undo-read-functions.sql` (drops the four functions; safe if they are missing).
 
 ## What phase A does not do

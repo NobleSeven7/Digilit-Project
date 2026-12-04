@@ -22,6 +22,8 @@ import { shrinkToBlob, shrinkToDataUrl } from '../lib/photo.js'
 import ParcelPass from '../components/ParcelPass.jsx'
 import DeliveryChat from '../components/DeliveryChat.jsx'
 import PhotoProof from '../components/PhotoProof.jsx'
+import Unavailable from '../components/Unavailable.jsx'
+import { capacityUnavailable } from '../lib/availability.js'
 import RatingForm from '../components/RatingForm.jsx'
 import { isSenderOf, isCarrierOf, deliveryChoices, hidesSenderName, SENDER_HIDDEN } from '../lib/access.js'
 
@@ -328,6 +330,11 @@ export default function Delivery({ state, save, id, profile, setProfile, reload 
   }
 
   // ---- Step 1: acceptance ----------------------------------------------
+  // Booking the space, declining and withdrawing all depend on how much room
+  // the trips have left. If that is unavailable, none of them goes ahead.
+  const noCapacity = capacityUnavailable(state)
+  const noCapacityMessage = { ok: false, text: 'Space left on trips is unavailable right now, so this cannot go ahead safely. Use "Try again" above, then repeat it.' }
+
   function handleAccept(who) {
     // The carrier has already left: this request can no longer go ahead.
     if (!isAvailable(journey)) {
@@ -340,6 +347,7 @@ export default function Delivery({ state, save, id, profile, setProfile, reload 
     // The second "Accept" books the space. Check it is still free: since this
     // request was sent, the carrier may have agreed to carry other parcels.
     if (senderAccepted && carrierAccepted) {
+      if (noCapacity) { setMessage(noCapacityMessage); return }
       const spaceLeft = withSpaceLeft(state).find((j) => j.id === journey.id).spareKg
       if (spaceLeft < shipment.weightKg) {
         setMessage({ ok: false, text: `${isolate(journey.carrierName)} has only ${spaceLeft} kg spare left after other parcels were booked, so this ${shipment.weightKg} kg parcel no longer fits. ${isolate(journey.carrierName)} can decline, or ${isolate(shipment.senderName)} can withdraw and choose another carrier.` })
@@ -381,6 +389,7 @@ export default function Delivery({ state, save, id, profile, setProfile, reload 
   // to "Carriers found" if another carrier still fits, and to "Unmatched –
   // Retrying" only if none does (the same check as "Withdraw request").
   function handleDecline() {
+    if (noCapacity) { setMessage(noCapacityMessage); return }
     const rejectedJourneyIds = [...shipment.rejectedJourneyIds, journey.id]
     const stillOpen = anotherCarrierFits(shipment, state, rejectedJourneyIds)
     update(
@@ -396,6 +405,7 @@ export default function Delivery({ state, save, id, profile, setProfile, reload 
   // If the carrier had already accepted (they offered to carry it), they are
   // not offered this parcel again. The withdrawal is noted in the sync log.
   function handleWithdraw() {
+    if (noCapacity) { setMessage(noCapacityMessage); return }
     const rejectedJourneyIds = delivery.carrierAccepted
       ? [...shipment.rejectedJourneyIds, journey.id] : shipment.rejectedJourneyIds
     const stillOpen = anotherCarrierFits(shipment, state, rejectedJourneyIds)
@@ -649,6 +659,12 @@ export default function Delivery({ state, save, id, profile, setProfile, reload 
       <PageHeader title="Delivery">
         In this demo the sender sees the codes on this screen. A live service would send them by SMS.
       </PageHeader>
+
+      {noCapacity && (
+        <div className="mb-6 max-w-xl">
+          <Unavailable what="Space left on trips" onRetry={reload} testId="capacity-unavailable" />
+        </div>
+      )}
 
       {/* Pick which delivery to look at */}
       <div className="mb-6 max-w-xl">
