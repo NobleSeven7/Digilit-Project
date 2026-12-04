@@ -960,7 +960,8 @@ html { overflow-x: clip; }
   .hero-phone { position: relative; left: auto; top: auto; transform: none; }
   .hero-tl { order: 1; max-width: 18ch; font-size: 1.5rem; }
   .hero-dock { order: 2; width: 100%; margin-top: 1.25rem; grid-template-columns: 1fr 1fr; }
-  .hero-giant { order: 3; margin-top: 2rem; font-size: 17.4vw; line-height: .8; }
+  /* the word is about 5.65em wide: size it to the space inside the hero padding so the last letter is not clipped */
+  .hero-giant { order: 3; margin-top: 2rem; font-size: calc((100vw - 2.5rem) / 5.7); line-height: .8; }
   .hero-phone { order: 4; width: 17rem; min-height: 33rem; margin: -1.25rem auto 0; animation-name: hero-drift-m; }
   .hero-tr, .hero-bl, .hero-br { display: none; }
   .hero-dock-go { grid-column: 1 / -1; height: 3rem; }
