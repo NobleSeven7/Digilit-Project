@@ -316,8 +316,9 @@ const STEPS = [
 // change with it. On phones the buttons sit right above the phone.
 // Motion demo 4: while it is on screen, the walkthrough moves to the next
 // step by itself every few seconds, with a red line filling under the chosen
-// step to show when. It waits while the pointer or keyboard focus is inside,
-// and stops for good once someone picks a step. Off with reduced motion.
+// step to show when. It waits only while keyboard focus is inside (not the
+// pointer: a visitor can rest the mouse on it and watch all three steps), and
+// stops for good once someone picks a step. Off with reduced motion.
 const STEP_MS = 5000
 // Idea 16 (and motion demo 6): dots beside the pickup pass, each pulsing
 // twice to say "tap me". Tapping one opens a short note about that part of
@@ -392,7 +393,6 @@ function Walkthrough() {
   }
   return (
     <div ref={box} className="mt-8 grid gap-6 lg:mt-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start lg:gap-16" data-testid="walkthrough"
-      onPointerEnter={() => { held.current = true }} onPointerLeave={() => { held.current = false }}
       onFocus={() => { held.current = true }} onBlur={() => { held.current = false }}>
       <div className="contents lg:block">
         <div role="tablist" aria-label="Steps" onKeyDown={onKeyDown}
