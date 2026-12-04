@@ -532,22 +532,6 @@ h1[tabindex="-1"]:focus { outline: none; }
   .step-swap { animation: none; }
 }
 
-/* People who ask for less motion get the finished picture straight away. */
-/* The trust strip under the hero joins the intro as its last, quietest
-   beat: it fades in and rises 6px (less than the hero's 10px), over 200ms,
-   once the hero's lines have started rising. A CSS transition from
-   @starting-style, so it is a one-off on first show and never loops. Skipped
-   with the rest of the intro on a return visit, and with reduced motion. */
-.trust-strip {
-  transition: opacity var(--dur-short) var(--ease-out) var(--dur-short), translate var(--dur-short) var(--ease-out) var(--dur-short);
-  @starting-style { opacity: 0; translate: 0 6px; }
-}
-.intro-done .trust-strip { transition: none; }
-@media (prefers-reduced-motion: reduce) {
-  .trust-strip { transition: none; }
-}
-
-
 .intro-done .hero-enter { animation: none; }
 
 @media (prefers-reduced-motion: reduce) {
@@ -565,7 +549,7 @@ h1[tabindex="-1"]:focus { outline: none; }
 /* 2. City code tags drop and bounce beside "Routes we cover", one by one. */
 .code-sticker { display: inline-block; rotate: var(--tilt); opacity: 0; translate: 0 -120px; }
 /* Idea 35: the tags can be grabbed and flicked (Sticker in HomeMotion.jsx). */
-.flick-tag { cursor: grab; touch-action: none; user-select: none; }
+.flick-tag { cursor: grab; touch-action: pan-y; user-select: none; } /* a vertical swipe on a tag scrolls the page */
 .flick-tag:active { cursor: grabbing; }
 @media (prefers-reduced-motion: reduce) { .flick-tag { cursor: auto; touch-action: auto; } }
 .code-stickers.is-seen .code-sticker { animation: drop-sticker 550ms cubic-bezier(.3, 1.6, .5, 1) calc(var(--n) * 120ms) forwards; }
@@ -594,8 +578,8 @@ h1[tabindex="-1"]:focus { outline: none; }
 .torn-cover.is-peeling { animation: torn-peel 900ms cubic-bezier(.6, 0, .2, 1) forwards; }
 @keyframes torn-peel { to { transform: translateY(-110%); } }
 
-/* 8. Home fades in on the first visit in a tab. */
-.page-fade-in { animation: page-fade 600ms var(--ease-out) backwards; }
+/* 8. Home fades in on the first visit in a tab: the only entrance (300ms), nothing waits for it. */
+.page-fade-in { animation: page-fade var(--dur-long) var(--ease-out) backwards; }
 @keyframes page-fade { from { opacity: 0; } }
 
 /* Idea 33: the code stub of the pickup and delivery pass starts face down
@@ -678,11 +662,6 @@ h1[tabindex="-1"]:focus { outline: none; }
 /* The padding leaves room for the tails of g, y and p (tight leading). */
 
 
-/* 12. The departure-board ticker slides one copy's width, for ever. */
-.route-ticker-track { animation: ticker-slide 40s linear infinite; }
-.route-ticker:hover .route-ticker-track { animation-play-state: paused; }
-@keyframes ticker-slide { to { transform: translateX(-50%); } }
-
 /* 14. The label that follows the mouse over the route list. */
 .cursor-label { opacity: 0; scale: .7; transition: opacity var(--dur-quick) var(--ease-out), scale var(--dur-quick) var(--ease-out); }
 .cursor-label.is-shown { opacity: 1; scale: 1; }
@@ -691,8 +670,7 @@ h1[tabindex="-1"]:focus { outline: none; }
   .code-sticker { opacity: 1; translate: none; animation: none !important; }
   .price-grow, .cursor-label { transition: none; }
   .page-fade-in { animation: none; }
-  .pass-dot::before, .torn-cover, .route-ticker-track { animation: none !important; }
-  .route-ticker-track { flex-wrap: wrap; width: auto; row-gap: .5rem; }
+  .pass-dot::before, .torn-cover { animation: none !important; }
 }
 
 /* ---- Motion: state changes on the Delivery, Matches, Send and Admin pages ----

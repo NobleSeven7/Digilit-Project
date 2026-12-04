@@ -11,7 +11,7 @@ import { createSampleData } from '../data/sampleData.js'
 import RouteJoin from '../components/RouteJoin.jsx'
 import { firstWithRole } from '../lib/profile.js'
 import { prefersReducedMotion } from '../lib/motion.js'
-import { CodeStickers, CountUp, CursorLabel, InkFill, RouteTicker, ScrollRoad, TornCover, usePageFade, useParallax, useReducedMotion } from '../components/HomeMotion.jsx'
+import { CodeStickers, CountUp, CursorLabel, InkFill, RouteStrip, ScrollRoad, TornCover, usePageFade, useParallax, useReducedMotion } from '../components/HomeMotion.jsx'
 // Dev-only (break-ui): worst-case data and its switch. Left out of the
 // production build, where import.meta.env.DEV is false.
 import { HOME_FIXTURES } from '../dev/homeFixtures.js'
@@ -766,9 +766,9 @@ function MoneyFlow() {
   )
 }
 
-// The departure-board ticker (motion demo 12): every route from the list,
-// with its road time.
-const tickerItems = (routes) => routes.map(({ from, to, fromCode, toCode, hours }) => ({
+// The strip of routes (motion demo 12, now standing still): every route from
+// the list, with its road time.
+const stripItems = (routes) => routes.map(({ from, to, fromCode, toCode, hours }) => ({
   key: to, codes: `${fromCode || from} → ${toCode || to}`, time: roadTime(hours) ?? '',
 }))
 
@@ -888,7 +888,7 @@ export default function Home({ state, profile, setProfile }) {
           className="font-bold text-brand-ink underline underline-offset-4">Post a journey</a>
       </p>
       <TrustStrip items={trust} />
-      {baseRoutes.length > 0 && <div className="mt-8"><RouteTicker items={tickerItems(baseRoutes)} /></div>}
+      {baseRoutes.length > 0 && <div className="mt-8"><RouteStrip items={stripItems(baseRoutes)} /></div>}
       </div>
 
       {/* How it works: numbered steps, each beside the real screen */}
