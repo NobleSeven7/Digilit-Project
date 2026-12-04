@@ -208,7 +208,7 @@ export default function App() {
   if (needsAccount) content = profile === undefined ? <p className="text-muted">Loading…</p> : <SignIn />
 
   return (
-    <Layout currentPage={page} profile={profile} saveFailed={saveFailed} serverProblem={serverProblem}
+    <Layout currentPage={page} profile={profile} signedOutGate={needsAccount} saveFailed={saveFailed} serverProblem={serverProblem}
       deliveryWaiting={waitingOnYou(state, profile)}
       onReset={serverEnabled ? null : handleReset}
       setProfile={serverEnabled ? null : setProfile}

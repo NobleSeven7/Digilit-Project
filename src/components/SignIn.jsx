@@ -1,8 +1,7 @@
 // Sign in, or create an account, on the shared RaastaShare server.
 // Shown instead of a page when the backend is switched on and nobody is
 // signed in (see src/lib/server.js). No email is sent: accounts work at once.
-import { useState } from 'react'
-import PageHeader from './PageHeader.jsx'
+import { useEffect, useState } from 'react'
 import { createAccount, signIn } from '../lib/server.js'
 
 const MIN_PASSWORD = 8
@@ -18,6 +17,11 @@ export default function SignIn() {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const creating = mode === 'create'
+  const heading = creating ? 'Create your account' : 'Sign in'
+
+  // The browser tab names the screen that is showing (Layout leaves it alone
+  // while this screen is up).
+  useEffect(() => { document.title = `${heading} · RaastaShare` }, [heading])
 
   async function handleSubmit(e) {
     e.preventDefault()
@@ -40,15 +44,16 @@ export default function SignIn() {
   }
 
   return (
-    <div data-testid="sign-in">
-      <PageHeader title={creating ? 'Create your account' : 'Sign in'}>
-        {creating
-          ? 'Senders post parcels; carriers post trips. You can use a different account for each.'
-          : 'Sign in to send a parcel, offer space on a trip, or follow a delivery.'}
-        {' '}Accounts are real. Trips, codes and payments are simulated: posting a trip commits you to nothing, no money moves and no parcel is carried.
-      </PageHeader>
+    <div data-testid="sign-in" className="mx-auto max-w-md pt-2 sm:pt-6">
+      <div className="mb-6 text-center">
+        <h1 className="text-3xl font-bold sm:text-4xl">{heading}</h1>
+        <p className="mt-2 text-muted">
+          RaastaShare pairs people sending parcels with travellers who have spare space.
+          {creating && ' You can use a different account for sending and for carrying.'}
+        </p>
+      </div>
 
-      <form onSubmit={handleSubmit} noValidate className="card max-w-md space-y-4">
+      <form onSubmit={handleSubmit} noValidate className="card space-y-4">
         {creating && (
           <div>
             <label className="label" htmlFor="accountName">Your name</label>
@@ -86,19 +91,23 @@ export default function SignIn() {
           <p role="alert" data-testid="sign-in-error" className="rounded-control bg-fail-tint px-3 py-2 font-bold text-fail">{error}</p>
         )}
 
-        <button type="submit" className="btn btn-primary w-full sm:w-auto" disabled={busy} data-testid="sign-in-submit">
+        <button type="submit" className="btn btn-primary w-full" disabled={busy} data-testid="sign-in-submit">
           {busy ? 'Please wait…' : creating ? 'Create account' : 'Sign in'}
         </button>
       </form>
 
-      {/* The other way in, as a button, so it is easy to see and to press */}
-      <div className="mt-6 max-w-md border-t border-line pt-4">
-        <p className="mb-2">{creating ? 'Already have an account?' : 'New to RaastaShare?'}</p>
-        <button type="button" className="btn btn-secondary w-full sm:w-auto"
+      {/* The other way in, right under the form */}
+      <p className="mt-3 flex flex-wrap items-center justify-center gap-x-2 text-center">
+        {creating ? 'Already have an account?' : 'New to RaastaShare?'}
+        <button type="button" className="min-h-11 cursor-pointer font-bold text-brand-ink underline underline-offset-2"
           data-testid="sign-in-switch" onClick={() => switchMode(creating ? 'signin' : 'create')}>
           {creating ? 'Sign in instead' : 'Create an account'}
         </button>
-      </div>
+      </p>
+
+      <p className="mt-2 text-center text-sm text-muted" data-testid="sign-in-disclosure">
+        Accounts are real. Trips, codes and payments are simulated. Posting a trip creates no obligation.
+      </p>
     </div>
   )
 }
