@@ -23,6 +23,8 @@ const EMPTY = { shipments: [], journeys: [], deliveries: [], messages: [], ratin
 
 // Pages anyone can open without an account when the shared backend is on.
 const OPEN_PAGES = ['home', 'about']
+// The header's "Sign in" link opens this address: the sign-in screen, then Home.
+const SIGN_IN_PAGE = 'signin'
 
 export default function App() {
   // "state" holds { shipments, journeys, deliveries, messages, ratings }. Without the shared
@@ -123,6 +125,11 @@ export default function App() {
     }
   }, [refresh])
 
+  // Signed in while on the sign-in address (the header's "Sign in" link): go Home.
+  useEffect(() => {
+    if (profile && page === SIGN_IN_PAGE) window.location.hash = '/home'
+  }, [profile, page])
+
   // Live updates. Shared backend: when anyone changes something this person
   // may see, load the latest at once, so nobody has to refresh. (A notice
   // about a refused save stays up.) Without the backend: when another tab
@@ -203,12 +210,17 @@ export default function App() {
   }
 
   // Shared backend: pages other than Home and About need an account.
-  const needsAccount = serverEnabled && !profile && !OPEN_PAGES.includes(page in pages ? page : 'home')
+  const needsAccount = serverEnabled && !profile && (page === SIGN_IN_PAGE || !OPEN_PAGES.includes(page in pages ? page : 'home'))
+  // Signed out, or still checking who is signed in (profile is undefined at
+  // first): the header shows the public links only, About and Sign in. The
+  // role tabs appear once a signed-in profile is confirmed. Demo mode always
+  // has a profile, so it keeps the tabs.
+  const signedOut = serverEnabled && !profile
   let content = pages[page] || <Home {...pageProps} />
   if (needsAccount) content = profile === undefined ? <p className="text-muted">Loading…</p> : <SignIn />
 
   return (
-    <Layout currentPage={page} profile={profile} saveFailed={saveFailed} serverProblem={serverProblem}
+    <Layout currentPage={page} profile={profile} signedOut={signedOut} signedOutGate={needsAccount} saveFailed={saveFailed} serverProblem={serverProblem}
       deliveryWaiting={waitingOnYou(state, profile)}
       onReset={serverEnabled ? null : handleReset}
       setProfile={serverEnabled ? null : setProfile}
