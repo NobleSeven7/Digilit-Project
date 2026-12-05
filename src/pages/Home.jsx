@@ -805,28 +805,48 @@ function HeroDock({ from, to, onChange, onGo }) {
   )
 }
 
+// The four checks every carrier on the phone has passed (same names as Matches).
+const CHECKS = ['Route', 'Time', 'Space', 'Vehicle']
+// "2026-12-05T08:00" -> "08:00" (departures are stored as Pakistan time).
+const clock = (departure) => String(departure).slice(11, 16)
+
+function PhoneCarrier({ journey }) {
+  return (
+    <div className="hero-phone-card">
+      <p className="font-bold">{journey.carrierName}</p>
+      <p className="text-muted">{journey.vehicleType}, {journey.spareKg} kg spare, leaves {clock(journey.departure)}</p>
+    </div>
+  )
+}
+
 function HeroPremium({ route, onChange, onGo }) {
   const hours = tripHours(route.from, route.to)
   const fee = formatPKR(calculatePrice(DEMO_KG))
+  const [first, second] = MATCH.map(({ journey }) => journey)
   return (
     <section className="hero-premium" data-testid="hero">
       <div className="hero-giant" aria-hidden="true">RaastaShare</div>
       <h1 className="hero-corner hero-tl">Send it with someone already going to {route.to}</h1>
-      <p className="hero-corner hero-tr">RaastaShare matches your parcel with a traveller on the same intercity route who has space to spare.</p>
+      <p className="hero-corner hero-tr">Parcels travel with people who are already making the trip. Every carrier passes four checks first.</p>
       <div className="hero-phone" role="img" aria-label={`Example match for a parcel from ${route.from} to ${route.to}`}>
         <div className="hero-phone-screen" aria-hidden="true">
-          <span className="stamp rounded-control bg-brand-tint px-2 py-1 text-brand-ink">Best match</span>
-          <div className="rounded-surface border border-line bg-surface p-3">
+          <span className="hero-phone-pill"><span className="size-1.5 rounded-full bg-brand-ink" />Best match</span>
+          <div className="hero-phone-card">
             <RouteCodes origin={route.from} destination={route.to} size="sm" />
-            <p className="mt-2 flex justify-between text-sm text-muted"><span>{DEMO_KG} kg parcel</span><b className="text-ink">{fee}</b></p>
+            <p className="mt-1 flex justify-between text-muted"><span>Small parcel</span><span>{DEMO_KG} kg</span></p>
+            <p className="mt-1 font-bold text-ink">{fee}</p>
           </div>
-          {MATCH.slice(0, 2).map(({ journey }, index) => (
-            <div key={journey.id} className="rounded-surface border border-line bg-surface p-3">
-              <p className="font-bold">{journey.carrierName}</p>
-              <p className="text-sm text-muted">{journey.vehicleType}, {journey.spareKg} kg spare{index === 0 ? ', best match' : ''}</p>
-            </div>
-          ))}
-          <p className="flex items-center gap-2 rounded-surface bg-brand p-3 text-sm text-white"><CheckIcon size={16} /> Checked against four rules</p>
+          {first && <PhoneCarrier journey={first} />}
+          <div className="hero-phone-checks">
+            <p>Checked against four rules</p>
+            <p className="mt-1 flex flex-wrap gap-x-2 opacity-90">
+              {CHECKS.map((check) => <span key={check} className="inline-flex items-center gap-0.5"><CheckIcon size={11} />{check}</span>)}
+            </p>
+          </div>
+          {second && <PhoneCarrier journey={second} />}
+          <div className="hero-phone-card flex items-center justify-between gap-2">
+            <span className="text-muted">Simulated fee, held until delivery</span><b className="whitespace-nowrap text-ink">{fee}</b>
+          </div>
         </div>
       </div>
       <dl className="hero-corner hero-bl"><dt>Simulated fee</dt><dd>{fee}</dd><dd className="hero-sm">held until delivery</dd></dl>
