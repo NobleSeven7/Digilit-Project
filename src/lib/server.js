@@ -147,11 +147,16 @@ export async function pushChanges(before, after) {
   const failed = (error) => (/row-level security|permission/i.test(error.message)
     ? refused : plain(error, 'Could not save to the server. Your last change was not kept.'))
 
+  // All new rows go before any change, so a carrier's offer adds the delivery
+  // before marking the parcel "Matched" (the rules only let a carrier do that
+  // once the delivery exists).
   for (const table of TABLES) {
     if (changes.insert[table].length) {
       const { error } = await supabase.from(table).insert(changes.insert[table])
       if (error) return failed(error)
     }
+  }
+  for (const table of TABLES) {
     // A change the rules do not allow updates no row (no error), so count them.
     for (const row of changes.update[table]) {
       const { data, error } = await supabase.from(table).update(row).eq('id', row.id).select('id')
