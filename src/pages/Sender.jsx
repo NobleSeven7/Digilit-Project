@@ -279,7 +279,7 @@ export default function Sender({ state, save, id, profile, setProfile, reload })
               <div className="space-y-4">
                 {/* From and To joined by a route line, so they read as one trip */}
                 <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3">
-                  <RouteJoin vertical />
+                  <RouteJoin vertical arrow />
                   <div className="space-y-4">
                     <div>
                       <label className="label" htmlFor="origin">From</label>
