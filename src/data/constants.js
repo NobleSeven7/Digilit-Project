@@ -11,7 +11,7 @@ export const CITIES = [
 // app's short route labels ("ISB → LHE"). Display only: rules use the names.
 export const CITY_CODES = {
   Islamabad: 'ISB', Rawalpindi: 'RWP', Lahore: 'LHE', Karachi: 'KHI',
-  Peshawar: 'PEW', Faisalabad: 'LYP', Multan: 'MUX', Quetta: 'UET',
+  Peshawar: 'PES', Faisalabad: 'FSL', Multan: 'MUL', Quetta: 'QUE',
 }
 
 // Item types a sender can choose.

@@ -11,7 +11,7 @@ import { withViewTransition } from '../lib/motion.js'
 import posthog, { posthogEnabled } from '../lib/posthog.js'
 
 // A route as a short label: codes first, full names after, e.g.
-// "PEW → MUX Peshawar to Multan".
+// "PES → MUL Peshawar to Multan".
 function RouteLabel({ origin, destination }) {
   return (
     <>
