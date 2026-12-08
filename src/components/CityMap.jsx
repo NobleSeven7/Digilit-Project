@@ -24,47 +24,72 @@ export default function CityMap({ origin, destination }) {
   const hasRoute = origin !== destination
   const hours = tripHours(origin, destination)
 
+  // Road geometry: the arrowhead sits just short of the end city, so the
+  // route's direction is shown by the arrow.
+  let arrow = ''
+  if (hasRoute) {
+    const dx = to.x - from.x
+    const dy = to.y - from.y
+    const len = Math.hypot(dx, dy)
+    const ux = dx / len
+    const uy = dy / len
+    const tipX = to.x - ux * 22
+    const tipY = to.y - uy * 22
+    const baseX = tipX - ux * 16
+    const baseY = tipY - uy * 16
+    arrow = `${tipX},${tipY} ${baseX - uy * 10},${baseY + ux * 10} ${baseX + uy * 10},${baseY - ux * 10}`
+  }
+
   return (
     <figure className="flex h-full flex-col justify-center rounded-control bg-sunk p-3" data-testid="city-map"
       data-route={hasRoute ? `${origin}-${destination}` : ''}>
       <svg viewBox="0 0 385 360" className="mx-auto block w-full max-w-sm" role="img"
         aria-label={hasRoute
-          ? `Map showing the route from ${origin} to ${destination}`
+          ? `Map showing the route from ${origin} to ${destination}, about ${hours} hours by road`
           : 'Map of the eight cities'}>
-        {/* The chosen route: green road with a dashed centre line */}
+        {/* The chosen route: a terracotta road with an arrow towards the end */}
         {hasRoute && (
           <>
             <line x1={from.x} y1={from.y} x2={to.x} y2={to.y}
-              stroke="var(--color-brand-ink)" strokeWidth="12" strokeLinecap="round" />
-            <line x1={from.x} y1={from.y} x2={to.x} y2={to.y}
-              stroke="white" strokeWidth="2" strokeDasharray="6 6" opacity="0.75" />
+              stroke="var(--color-hold)" strokeWidth="8" strokeLinecap="round" />
+            <polygon points={arrow} fill="var(--color-hold)" stroke="var(--color-hold)"
+              strokeWidth="2" strokeLinejoin="round" />
           </>
         )}
 
-        {/* Every city: grey unless it is one end of the chosen route */}
+        {/* Every city: faint unless it is an end of the route. Start = open ring, end = solid pin. */}
         {Object.entries(PLACES).map(([name, place]) => {
-          const chosen = name === origin || name === destination
+          const isStart = hasRoute && name === origin
+          const isEnd = hasRoute && name === destination
+          const chosen = isStart || isEnd
           const gap = chosen ? 18 : 12
           return (
             <g key={name}>
-              <circle cx={place.x} cy={place.y} r={chosen ? 10 : 6} fill="var(--color-surface)"
+              <circle cx={place.x} cy={place.y} r={chosen ? 10 : 5}
+                fill={isEnd ? 'var(--color-brand-ink)' : 'var(--color-surface)'}
                 stroke={chosen ? 'var(--color-brand-ink)' : 'var(--color-muted)'}
-                strokeWidth={chosen ? 4 : 2} />
-              {/* The white outline keeps a name readable where the road passes behind it */}
+                strokeWidth={chosen ? 4 : 2} opacity={chosen ? 1 : 0.7} />
+              {/* The outline keeps a name readable where the road passes behind it */}
               <text x={place.side === 'left' ? place.x - gap : place.x + gap} y={place.y + 5}
                 textAnchor={place.side === 'left' ? 'end' : 'start'}
-                fontSize={chosen ? 22 : 18} fontWeight={chosen ? 700 : 400}
+                fontSize={chosen ? 22 : 16} fontWeight={chosen ? 700 : 400}
                 fill={chosen ? 'var(--color-ink)' : 'var(--color-muted)'}
-                stroke="var(--color-paper)" strokeWidth="5" paintOrder="stroke">
+                opacity={chosen ? 1 : 0.8}
+                stroke="var(--color-sunk)" strokeWidth="5" paintOrder="stroke">
                 {name}
               </text>
             </g>
           )
         })}
       </svg>
-      <figcaption className="mt-1 text-center text-sm text-muted">
+      {hasRoute && (
+        <p className="mt-1 text-center font-display text-2xl font-bold text-ink" aria-hidden="true">
+          {hours} h
+        </p>
+      )}
+      <figcaption className="text-center text-sm text-muted">
         {hasRoute
-          ? `${origin} to ${destination}, about ${hours} hours by road. Map not to scale.`
+          ? `From ${origin} to ${destination}, about ${hours} hours by road. Map not to scale.`
           : 'Choose two different cities to see the route.'}
       </figcaption>
     </figure>
