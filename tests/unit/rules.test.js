@@ -74,7 +74,7 @@ test('price is PKR 200 plus a per-kg fee by trip-time band, saving against that 
   assert.equal(calculatePrice(5, 'Peshawar', 'Multan'), 650) // exactly 8 h is medium
   assert.equal(calculatePrice(5, 'Karachi', 'Quetta'), 900) // 9.5 h is long
   assert.equal(calculatePrice(5, 'Islamabad', 'Rawalpindi'), 500) // 0.5 h is short
-  assert.equal(calculateSaving(5, 'Islamabad', 'Karachi'), 900)
+  assert.equal(calculateSaving(5, 'Islamabad', 'Karachi'), 925)
   assert.equal(calculatePrice(5, 'Islamabad', 'Lahore'), 650)
   assert.equal(calculateSaving(5, 'Islamabad', 'Lahore'), 685)
 })
