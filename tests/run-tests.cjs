@@ -430,7 +430,7 @@ async function main() {
     await page.selectOption('[data-testid="picker-from"]', 'Multan')
     await page.selectOption('[data-testid="picker-to"]', 'Quetta')
     s = await shown()
-    check(s.link === '#/sender/MUX-UET' && s.headline.endsWith('Quetta') && s.phone.includes('Multan to Quetta'), `Multan to Quetta shows ${JSON.stringify(s)}`)
+    check(s.link === '#/sender/MUL-QUE' && s.headline.endsWith('Quetta') && s.phone.includes('Multan to Quetta'), `Multan to Quetta shows ${JSON.stringify(s)}`)
     // Two changes straight after each other: the last one wins
     await page.evaluate(() => {
       const to = document.querySelector('[data-testid="picker-to"]')
@@ -438,14 +438,14 @@ async function main() {
       for (const city of ['Karachi', 'Peshawar']) { setValue.call(to, city); to.dispatchEvent(new Event('change', { bubbles: true })) }
     })
     s = await shown()
-    check(s.link === '#/sender/MUX-PEW' && s.headline.endsWith('Peshawar') && s.phone.includes('Multan to Peshawar'), `After two quick changes: ${JSON.stringify(s)}`)
+    check(s.link === '#/sender/MUL-PES' && s.headline.endsWith('Peshawar') && s.phone.includes('Multan to Peshawar'), `After two quick changes: ${JSON.stringify(s)}`)
     await page.click('[data-testid="picker-go"]')
     await page.waitForSelector('#origin')
     const from = await page.inputValue('#origin')
     const to = await page.inputValue('#destination')
     check(from === 'Multan' && to === 'Peshawar', `Find a carrier opened the Send page on ${from} to ${to}`)
     await shot('test-18-home-route-follows.png')
-    return `Headline, phone and link showed LHE-ISB, then MUX-UET, then MUX-PEW after two quick changes; Send page opened on ${from} to ${to}`
+    return `Headline, phone and link showed LHE-ISB, then MUL-QUE, then MUL-PES after two quick changes; Send page opened on ${from} to ${to}`
   })
 
   await runTest(page, 19, 'Sender and carrier message each other', 'Both see the messages; another person cannot', async () => {
