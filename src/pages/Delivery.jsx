@@ -1,14 +1,14 @@
 // Delivery page: both sides accept -> pickup code -> delivery code -> escrow release.
 // The payment is simulated: it is only a status tracked inside this app.
 import { useRef, useState } from 'react'
-import { STATUS, DELIVERY, ESCROW, MAX_CODE_TRIES, COURIER_FEE } from '../data/constants.js'
+import { STATUS, DELIVERY, ESCROW, MAX_CODE_TRIES } from '../data/constants.js'
 import { generateOtp, generateDifferentOtp } from '../lib/otp.js'
 import { sendToWebhook, noteInSyncLog } from '../lib/webhook.js'
 import { goTo } from '../lib/navigation.js'
 import { formatPKR, formatDateTime, formatShort, pickerLabels, isolate, buttonName, travelBy } from '../lib/format.js'
 import { codeOf } from '../components/RouteCodes.jsx'
 import { anotherCarrierFits, isAvailable, withSpaceLeft } from '../lib/matching.js'
-import { calculateSaving } from '../lib/pricing.js'
+import { calculateSaving, courierFee } from '../lib/pricing.js'
 import { shake, useExit } from '../lib/motion.js'
 import PageHeader from '../components/PageHeader.jsx'
 import RouteLine from '../components/RouteLine.jsx'
@@ -450,7 +450,7 @@ export default function Delivery({ state, save, id, profile, setProfile, reload 
     }
   }
   const next = nextStep()
-  const saving = calculateSaving(shipment.weightKg)
+  const saving = calculateSaving(shipment.weightKg, shipment.origin, shipment.destination)
 
   // ---- Shared backend: the server checks the code ---------------------
   // Same messages as below; the server keeps the wrong-code count and
@@ -821,7 +821,7 @@ export default function Delivery({ state, save, id, profile, setProfile, reload 
               </p>
               <p className="mt-2" data-testid="outcome">
                 {saving > 0
-                  ? `${isolate(shipment.senderName)} paid about ${formatPKR(saving)} less than our ${formatPKR(COURIER_FEE)} courier estimate, and ${isolate(journey.carrierName)} earned ${amount} on a trip that was happening anyway.`
+                  ? `${isolate(shipment.senderName)} paid about ${formatPKR(saving)} less than our ${formatPKR(courierFee(shipment.origin, shipment.destination))} courier estimate, and ${isolate(journey.carrierName)} earned ${amount} on a trip that was happening anyway.`
                   : `${isolate(journey.carrierName)} earned ${amount} on a trip that was happening anyway.`}
               </p>
               {takesPart && (

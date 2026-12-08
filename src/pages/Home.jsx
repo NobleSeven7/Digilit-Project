@@ -1,7 +1,7 @@
 // Home page: choose whether you are sending a parcel or carrying one.
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
-import { BASE_FEE, FEE_PER_KG, COURIER_FEE, CITIES, CITY_CODES, PROHIBITED, MAX_CODE_TRIES, tripHours } from '../data/constants.js'
-import { calculatePrice, savingPercent } from '../lib/pricing.js'
+import { BASE_FEE, CITIES, CITY_CODES, PROHIBITED, MAX_CODE_TRIES, tripHours } from '../data/constants.js'
+import { calculatePrice, savingPercent, courierFee, feePerKg } from '../lib/pricing.js'
 import { formatPKR, roadTime } from '../lib/format.js'
 import { ArrowRightIcon, CheckIcon, ChevronDownIcon } from '../components/Icons.jsx'
 import RouteCodes from '../components/RouteCodes.jsx'
@@ -24,6 +24,8 @@ import terminalPhoto from '../assets/home/photo-daewoo-terminal.webp'
 
 // The demo case from the proposal.
 const DEMO_KG = 5
+const DEMO_FROM = 'Islamabad'
+const DEMO_TO = 'Lahore'
 
 // The trust strip under the hero: three things the app really does, each
 // checked in the code (matching.js runs four rules; Delivery.jsx makes a
@@ -125,7 +127,7 @@ function RouteList({ routes, onChoose }) {
 // Idea 9: the courier price is only our estimate, so it stays an outline;
 // RaastaShare's exact price is solid. Motion demo 5: that solid price fills
 // in with ink as the band scrolls up the screen (`band`).
-function PriceRow({ name, note, price, highlight, start, band }) {
+function PriceRow({ name, note, price, of, highlight, start, band }) {
   const amount = <CountUp to={price} start={start} format={formatPKR} />
   return (
     <li>
@@ -140,7 +142,7 @@ function PriceRow({ name, note, price, highlight, start, band }) {
       </div>
       <div className="mt-3 h-4 rounded-full bg-white/15" aria-hidden="true">
         <div className={`price-grow h-4 rounded-full ${highlight ? 'bg-hold' : 'bg-white/45'}`}
-          style={{ width: start ? `${(price / COURIER_FEE) * 100}%` : '0%' }} />
+          style={{ width: start ? `${(price / of) * 100}%` : '0%' }} />
       </div>
     </li>
   )
@@ -243,7 +245,7 @@ function ParcelSummary() {
           <div><dt className="text-muted">Item</dt><dd className="font-bold">{PASS_PARCEL.itemType}</dd></div>
           <div><dt className="text-muted">Weight</dt><dd className="font-bold">{PASS_PARCEL.weightKg} kg</dd></div>
           <div className="col-span-2"><dt className="text-muted">Fee</dt>
-            <dd className="font-bold">{formatPKR(calculatePrice(PASS_PARCEL.weightKg))}</dd></div>
+            <dd className="font-bold">{formatPKR(calculatePrice(PASS_PARCEL.weightKg, PASS_PARCEL.origin, PASS_PARCEL.destination))}</dd></div>
         </dl>
       </div>
       <p className="flex items-center gap-2 text-sm text-ink">
@@ -280,7 +282,7 @@ const STEPS = [
     label: 'Submit',
     title: 'Post the parcel',
     text: 'Say what it is, where it is going and when it must leave. Every carrier on that route is checked against four rules straight away.',
-    phone: 'A phone showing a posted 5 kg parcel from Islamabad to Lahore, fee PKR 500',
+    phone: 'A phone showing a posted 5 kg parcel from Islamabad to Lahore, fee PKR 650',
     screen: <ParcelSummary />,
     milestones: [],
   },
@@ -304,7 +306,7 @@ const STEPS = [
     ),
     milestones: [
       { title: 'Picked up', detail: 'Code checked at the door' },
-      { title: 'Delivered in Lahore', detail: `${formatPKR(calculatePrice(DEMO_KG))} paid to the carrier` },
+      { title: 'Delivered in Lahore', detail: `${formatPKR(calculatePrice(DEMO_KG, DEMO_FROM, DEMO_TO))} paid to the carrier` },
     ],
   },
 ]
@@ -607,13 +609,13 @@ function CostBand() {
         </div>
         <span className="rounded-control bg-hold px-5 py-1.5 font-display text-2xl font-bold text-on-hold"
           data-testid="saving-badge">
-          Save {savingPercent(DEMO_KG)}%<span className="ml-2 text-lg font-semibold">our estimate</span>
+          Save {savingPercent(DEMO_KG, DEMO_FROM, DEMO_TO)}%<span className="ml-2 text-lg font-semibold">our estimate</span>
         </span>
       </div>
       <ul className="mt-9 space-y-9">
-        <PriceRow name="Courier" note="Our estimate of a typical quote" price={COURIER_FEE} start={start} band={band} />
-        <PriceRow name="RaastaShare" highlight price={calculatePrice(DEMO_KG)} start={start} band={band}
-          note={`${keepTogether(formatPKR(BASE_FEE))} base + ${keepTogether(formatPKR(FEE_PER_KG))} × ${DEMO_KG}\u00a0kg`} />
+        <PriceRow name="Courier" note="Our estimate of a typical quote" price={courierFee(DEMO_FROM, DEMO_TO)} of={courierFee(DEMO_FROM, DEMO_TO)} start={start} band={band} />
+        <PriceRow name="RaastaShare" highlight price={calculatePrice(DEMO_KG, DEMO_FROM, DEMO_TO)} of={courierFee(DEMO_FROM, DEMO_TO)} start={start} band={band}
+          note={`${keepTogether(formatPKR(BASE_FEE))} base + ${keepTogether(formatPKR(feePerKg(DEMO_FROM, DEMO_TO)))} × ${DEMO_KG}\u00a0kg`} />
       </ul>
     </section>
   )
@@ -807,7 +809,7 @@ function HeroDock({ from, to, onChange, onGo }) {
 
 function HeroPremium({ route, onChange, onGo }) {
   const hours = tripHours(route.from, route.to)
-  const fee = formatPKR(calculatePrice(DEMO_KG))
+  const fee = formatPKR(calculatePrice(DEMO_KG, route.from, route.to))
   return (
     <section className="hero-premium" data-testid="hero">
       <div className="hero-giant" aria-hidden="true">RaastaShare</div>

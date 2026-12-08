@@ -51,8 +51,8 @@ insert into shipments (id, sender_id, sender_name, origin, destination, weight_k
   ('ru-p1', '00000000-0000-4000-8000-0000000c0001', 'Rule test sender', 'Islamabad', 'Lahore', 2.5, 'Small parcel', '2099-02-01T08:00', 'Delivered', 2, '{}', null),
   ('ru-p2', '00000000-0000-4000-8000-0000000c0003', 'Rule test other sender', 'Islamabad', 'Lahore', 3, 'Small parcel', '2099-02-01T08:00', 'Matched', 1, '{}', null);
 insert into deliveries (id, shipment_id, journey_id, price, sender_accepted, carrier_accepted, status, escrow) values
-  ('ru-d1', 'ru-p1', 'ru-trip', 350, true, true, 'Delivered', 'Released'),
-  ('ru-d2', 'ru-p2', 'ru-trip2', 380, true, true, 'Awaiting pickup', 'Held');
+  ('ru-d1', 'ru-p1', 'ru-trip', 425, true, true, 'Delivered', 'Released'),
+  ('ru-d2', 'ru-p2', 'ru-trip2', 470, true, true, 'Awaiting pickup', 'Held');
 insert into ratings (id, delivery_id, rater_id, rater_role, rater_name, rated_name, stars, comment) values
   ('ru-r1', 'ru-d1', '00000000-0000-4000-8000-0000000c0001', 'sender', 'Rule test sender', 'Rule test carrier', 4, 'Sender comment'),
   ('ru-r2', 'ru-d1', '00000000-0000-4000-8000-0000000c0002', 'carrier', 'Rule test carrier', 'Rule test sender', 5, 'Carrier comment');
@@ -117,7 +117,7 @@ set local role authenticated;
 insert into public.shipments (id, sender_id, sender_name, origin, destination, weight_kg, item_type, deadline, status)
   values ('ru-p3', '00000000-0000-4000-8000-0000000c0003', 'Rule test other sender', 'Islamabad', 'Lahore', 1, 'Small parcel', '2099-02-01T08:00', 'Carriers found');
 insert into public.deliveries (id, shipment_id, journey_id, price, sender_accepted, carrier_accepted, status, escrow)
-  values ('ru-d3', 'ru-p3', 'ru-trip', 260, false, false, 'Awaiting acceptance', 'Not paid yet');
+  values ('ru-d3', 'ru-p3', 'ru-trip', 290, false, false, 'Awaiting acceptance', 'Not paid yet');
 select pg_temp.check('sender: a delivery they just created can be read back', (select count(*) from public.deliveries where id = 'ru-d3') = 1);
 reset role;
 select pg_temp.as_user('00000000-0000-4000-8000-0000000c0004');

@@ -250,7 +250,7 @@ function JourneyParcels({ state, save, profile, carrierName, journeyId, onPick, 
                     </p>
                   </div>
                   <p className="font-display text-3xl font-bold text-brand-ink">
-                    {formatPKR(calculatePrice(shipment.weightKg))}
+                    {formatPKR(calculatePrice(shipment.weightKg, shipment.origin, shipment.destination))}
                   </p>
                 </div>
                 <button type="button" className="btn btn-primary mt-4 w-full sm:w-auto"

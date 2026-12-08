@@ -1,9 +1,9 @@
 // Matches page: ranked carriers for one shipment, and for every carrier
 // the result of each of the four rules, so the decision is transparent.
 import { useEffect, useState } from 'react'
-import { STATUS, DELIVERY, FLAG_AFTER_HOURS, TIME_BUFFER_HOURS, COURIER_FEE, BASE_FEE, FEE_PER_KG } from '../data/constants.js'
+import { STATUS, DELIVERY, FLAG_AFTER_HOURS, TIME_BUFFER_HOURS, BASE_FEE } from '../data/constants.js'
 import { findMatches, withSpaceLeft, rankReason } from '../lib/matching.js'
-import { calculatePrice, calculateSaving } from '../lib/pricing.js'
+import { calculatePrice, calculateSaving, courierFee, feePerKg } from '../lib/pricing.js'
 import { goTo } from '../lib/navigation.js'
 import { wasJustPosted, clearJustPosted } from '../lib/motion.js'
 import { startDelivery } from '../lib/delivery.js'
@@ -57,18 +57,19 @@ function CarrierRating({ rating }) {
 
 // What the sender pays, line by line, right under the button that books
 // it (the same sum as calculatePrice: base fee plus a fee per kg).
-function PriceLines({ weightKg }) {
-  const saving = calculateSaving(weightKg)
+function PriceLines({ weightKg, origin, destination }) {
+  const saving = calculateSaving(weightKg, origin, destination)
+  const perKg = feePerKg(origin, destination)
   return (
     <div className="mt-4 max-w-sm text-sm" data-testid="price-lines">
     <dl className="tabular-nums">
       <div className="flex justify-between gap-4 py-1"><dt className="text-muted">Base fee</dt><dd>{formatPKR(BASE_FEE)}</dd></div>
-      <div className="flex justify-between gap-4 py-1"><dt className="text-muted">{weightKg} kg × {formatPKR(FEE_PER_KG)}</dt><dd>{formatPKR(weightKg * FEE_PER_KG)}</dd></div>
-      <div className="flex justify-between gap-4 border-t border-line pt-2 font-bold"><dt>You pay</dt><dd>{formatPKR(calculatePrice(weightKg))}</dd></div>
+      <div className="flex justify-between gap-4 py-1"><dt className="text-muted">{weightKg} kg × {formatPKR(perKg)}</dt><dd>{formatPKR(weightKg * perKg)}</dd></div>
+      <div className="flex justify-between gap-4 border-t border-line pt-2 font-bold"><dt>You pay</dt><dd>{formatPKR(calculatePrice(weightKg, origin, destination))}</dd></div>
     </dl>
       <p className="mt-1 text-muted">Held safely by RaastaShare until the delivery code is entered. Payments are simulated in this student prototype.</p>
       {saving > 0 && (
-        <p className="mt-1 text-muted">About {formatPKR(saving)} less than our {formatPKR(COURIER_FEE)} courier estimate.</p>
+        <p className="mt-1 text-muted">About {formatPKR(saving)} less than our {formatPKR(courierFee(origin, destination))} courier estimate for this route.</p>
       )}
     </div>
   )
@@ -159,7 +160,7 @@ function CarrierCard({ result, rank, wave, shipment, declined, canRequest, onReq
 
       {/* The price is the same for every carrier, so it is set out once,
           under the best match. */}
-      {eligible && !declined && canRequest && rank === 1 && <PriceLines weightKg={shipment.weightKg} />}
+      {eligible && !declined && canRequest && rank === 1 && <PriceLines weightKg={shipment.weightKg} origin={shipment.origin} destination={shipment.destination} />}
 
       {showChips ? (
         <>
@@ -308,7 +309,7 @@ export default function Matches({ state, save, id, profile, setProfile, reload }
   // A parcel the item check marked "possibly prohibited" waits for an admin first.
   const awaitingReview = shipment.aiFlag === 'pending'
   const canRequest = ownParcel && isOpenRequest && !awaitingReview
-  const price = calculatePrice(shipment.weightKg)
+  const price = calculatePrice(shipment.weightKg, shipment.origin, shipment.destination)
 
   // Long lists show the first few cards until "Show all" is pressed.
   const isOpen = (list) => opened.includes(`${shipment.id}:${list}`)

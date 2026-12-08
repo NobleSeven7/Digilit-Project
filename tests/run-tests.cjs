@@ -184,7 +184,7 @@ async function main() {
     return `"${message}" Escrow: ${escrow}`
   })
 
-  await runTest(page, 8, 'Correct delivery OTP entered', 'PKR 500 released; row added to Google Sheets', async () => {
+  await runTest(page, 8, 'Correct delivery OTP entered', 'PKR 650 released; row added to Google Sheets', async () => {
     await startDelivery(page)
     await confirmPickup(page)
     await page.fill('#delivery-code', await readCode(page, 'delivery-otp'))
@@ -192,7 +192,7 @@ async function main() {
     await page.waitForSelector('[data-testid="step-done"]')
     const message = await page.textContent('[data-testid="delivery-message"]')
     const escrow = (await page.textContent('[data-testid="escrow-status"]')).trim()
-    check(message.includes('PKR 500 released'), `Message was "${message}"`)
+    check(message.includes('PKR 650 released'), `Message was "${message}"`)
     check(escrow === 'Released to carrier', `Escrow status is "${escrow}"`)
     await shot('test-8-correct-otp-payment-released.png')
 
@@ -530,7 +530,7 @@ async function main() {
     check(items === 1, `History lists ${items} deliveries`)
     const paid = (await page.textContent('[data-testid="total-money"]')).trim()
     const saved = (await page.textContent('[data-testid="total-saved"]')).trim()
-    check(paid === 'PKR 500' && saved === 'PKR 500', `Paid ${paid}, saved ${saved}`)
+    check(paid === 'PKR 650' && saved === 'PKR 685', `Paid ${paid}, saved ${saved}`)
     check(await page.locator('[data-testid="rate-now"]').isVisible(), 'No prompt to rate the carrier')
     await shot('test-23-history.png', page, { fullPage: true })
     return `1 delivery; paid ${paid}, saved ${saved}; "Rate" prompt shown`

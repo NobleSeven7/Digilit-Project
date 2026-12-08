@@ -66,7 +66,7 @@ insert into shipments (id, sender_id, sender_name, origin, destination, weight_k
   -- rt-p3: the item check is still pending, so carriers must not see it
   ('rt-p3', '00000000-0000-4000-8000-0000000b0003', 'Read test other sender', 'Islamabad', 'Lahore', 1, 'Small parcel', '2099-02-01T08:00', 'Carriers found', null, '{}', 'pending');
 insert into deliveries (id, shipment_id, journey_id, price, sender_accepted, carrier_accepted, status, escrow) values
-  ('rt-d1', 'rt-p1', 'rt-trip', 350, true, true, 'Delivered', 'Released');
+  ('rt-d1', 'rt-p1', 'rt-trip', 425, true, true, 'Delivered', 'Released');
 insert into ratings (id, delivery_id, rater_id, rater_role, rater_name, rated_name, stars, comment) values
   ('rt-r1', 'rt-d1', '00000000-0000-4000-8000-0000000b0001', 'sender', 'Read test sender', 'Read test carrier', 4, 'A private comment');
 
@@ -104,8 +104,8 @@ select pg_temp.check('carrier: waiting_parcels returns only the allowed columns'
   'deadline,declined_trip_ids,destination,fee,id,item_type,origin,status,weight_kg');
 select pg_temp.check('carrier: the parcel with a pending item check is hidden',
   not exists (select 1 from public.waiting_parcels() where id = 'rt-p3'));
-select pg_temp.check('carrier: the waiting parcel shows with fee 200 + 60 x 3 = 380',
-  (select fee = 380 from public.waiting_parcels() where id = 'rt-p2'));
+select pg_temp.check('carrier: the waiting parcel shows with fee 200 + 90 x 3 = 470',
+  (select fee = 470 from public.waiting_parcels() where id = 'rt-p2'));
 select pg_temp.check('carrier: only their own declined trip is listed',
   (select declined_trip_ids = '{rt-trip}' from public.waiting_parcels() where id = 'rt-p2'));
 select pg_temp.check('carrier: a delivered parcel is not offered as waiting',
@@ -135,8 +135,8 @@ select pg_temp.check('totals: 3 more parcels',
 select pg_temp.check('totals: 1 more match and 1 more delivered',
   ((select totals->>'matches' from t_after)::int - (select totals->>'matches' from t_before)::int) = 1
   and ((select totals->>'delivered' from t_after)::int - (select totals->>'delivered' from t_before)::int) = 1);
-select pg_temp.check('totals: cost saved rose by 1000 - 350 = 650',
-  ((select totals->>'cost_saved' from t_after)::numeric - (select totals->>'cost_saved' from t_before)::numeric) = 650);
+select pg_temp.check('totals: cost saved rose by 1335 - 425 = 910',
+  ((select totals->>'cost_saved' from t_after)::numeric - (select totals->>'cost_saved' from t_before)::numeric) = 910);
 select pg_temp.check('totals: the savings percentage is a whole number from 0 to 100',
   (select (totals->>'saved_percent')::numeric between 0 and 100
      and (totals->>'saved_percent')::numeric = round((totals->>'saved_percent')::numeric) from t_after));

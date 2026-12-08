@@ -1,7 +1,8 @@
 // History page: everything the signed-in person has sent or carried, with
 // their totals and their star rating.
 import { useState } from 'react'
-import { STATUS, DELIVERY, COURIER_FEE } from '../data/constants.js'
+import { STATUS, DELIVERY } from '../data/constants.js'
+import { courierFee } from '../lib/pricing.js'
 import { formatCount, formatPKR, formatShort, isolate } from '../lib/format.js'
 import { ratingReceived, ratingBy } from '../lib/ratings.js'
 import PageHeader from '../components/PageHeader.jsx'
@@ -52,7 +53,7 @@ export default function History({ state, profile }) {
   const shown = mine.filter(({ d }) => test(d))
   const delivered = mine.filter(({ d }) => d.status === DELIVERY.DELIVERED)
   const money = delivered.reduce((sum, { d }) => sum + d.price, 0)
-  const saved = delivered.reduce((sum, { d }) => sum + Math.max(0, COURIER_FEE - d.price), 0)
+  const saved = delivered.reduce((sum, { d, s }) => sum + Math.max(0, courierFee(s.origin, s.destination) - d.price), 0)
   const kg = delivered.reduce((sum, { s }) => sum + s.weightKg, 0)
   const myRating = ratingReceived(profile, state)
   // Parcels that have no delivery under way or done yet.
@@ -77,7 +78,7 @@ export default function History({ state, profile }) {
             <Total label="Paid to carriers" value={formatPKR(money)} testId="total-money"
               note="Only for delivered parcels." />
             <Total label="Saved" value={delivered.length ? formatPKR(saved) : '—'} testId="total-saved"
-              note={`Against our ${formatPKR(COURIER_FEE)} courier estimate per parcel.`} />
+              note={`Against our courier estimate for each route.`} />
           </>
         ) : (
           <>

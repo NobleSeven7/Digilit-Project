@@ -75,8 +75,10 @@ export function createSampleData() {
   ]
 
   // ---- Deliveries (a delivery links one shipment to one journey) --------
+  const routeOf = (id) => shipments.find((s) => s.id === id)
+  const priceOf = (id, kg) => calculatePrice(kg, routeOf(id).origin, routeOf(id).destination)
   const finished = (id, shipmentId, journeyId, weightKg, deliveredHoursAgo) => ({
-    id, shipmentId, journeyId, price: calculatePrice(weightKg),
+    id, shipmentId, journeyId, price: priceOf(shipmentId, weightKg),
     senderAccepted: true, carrierAccepted: true,
     pickupOtp: '4827', deliveryOtp: '9031', wrongAttempts: 0,
     status: DELIVERY.DELIVERED, escrow: ESCROW.RELEASED,
@@ -87,7 +89,7 @@ export function createSampleData() {
     finished('d-old1', 's-old1', 'j-old1', 3, 40),
     finished('d-old2', 's-old2', 'j-old2', 4, 20),
     finished('d-old3', 's-old3', 'j-old3', 8, 24),
-    { id: 'd-dispute', shipmentId: 's-dispute', journeyId: 'j-old4', price: calculatePrice(6),
+    { id: 'd-dispute', shipmentId: 's-dispute', journeyId: 'j-old4', price: priceOf('s-dispute', 6),
       senderAccepted: true, carrierAccepted: true,
       pickupOtp: '6614', deliveryOtp: '2258', wrongAttempts: 0,
       status: DELIVERY.DISPUTED, escrow: ESCROW.FROZEN,
