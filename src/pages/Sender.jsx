@@ -4,7 +4,7 @@ import { useRef, useState } from 'react'
 import { markJustPosted, useExit } from '../lib/motion.js'
 import { CITIES, CITY_CODES, ITEM_TYPES, STATUS, BASE_FEE, PROHIBITED, tripHours } from '../data/constants.js'
 import { findMatches, withSpaceLeft } from '../lib/matching.js'
-import { calculatePrice, feePerKg } from '../lib/pricing.js'
+import { calculatePrice, feePerKg, priceBand } from '../lib/pricing.js'
 import { sendToWebhook } from '../lib/webhook.js'
 import { checkParcel, MAX_DESCRIPTION, SOURCE, TIMEOUT_MS } from '../lib/aiCheck.js'
 import { goTo } from '../lib/navigation.js'
@@ -455,7 +455,7 @@ export default function Sender({ state, save, id, profile, setProfile, reload })
             {formatPKR(weight > 0 ? calculatePrice(weight, origin, destination) : 0)}
           </p>
           <p className="text-sm text-muted">
-            {formatPKR(BASE_FEE)} base fee + {formatPKR(feePerKg(origin, destination))} × {weight > 0 ? weight : 0} kg. Nothing is paid until a
+            <b>{priceBand(origin, destination).label}.</b> {formatPKR(BASE_FEE)} base fee + {formatPKR(feePerKg(origin, destination))} × {weight > 0 ? weight : 0} kg. Nothing is paid until a
             carrier accepts; then RaastaShare holds the money until delivery is confirmed.
             Payments are simulated in this student prototype.
           </p>
