@@ -51,13 +51,14 @@ export const TIME_BUFFER_HOURS = 6
 // Pricing model: PKR 200 base fee + a fee per kg that depends on the trip time
 // between the two cities (under 3 h short, 3 to 8 h medium, over 8 h long).
 // "courier" is OUR ESTIMATE of a courier quote for a 5 kg parcel on that kind of
-// route. Medium is the Islamabad -> Lahore economy quote (PKR 1,335); short and
-// long are scaled from it, because we have no quotes for them yet.
+// route: the cheapest (Economy 5 kg) courier quote, checked 8 Dec 2026, for
+// Islamabad -> Peshawar (short, PKR 1,335), Islamabad -> Lahore (medium, PKR 1,335)
+// and Islamabad -> Karachi (long, PKR 1,825). One route per band.
 export const BASE_FEE = 200
 export const PRICE_BANDS = {
-  short:  { perKg: 60,  courier: 1000, label: 'Short trip, under 3 hours' },
+  short:  { perKg: 60,  courier: 1335, label: 'Short trip, under 3 hours' },
   medium: { perKg: 90,  courier: 1335, label: 'Medium trip, 3 to 8 hours' },
-  long:   { perKg: 140, courier: 1800, label: 'Long trip, over 8 hours' },
+  long:   { perKg: 140, courier: 1825, label: 'Long trip, over 8 hours' },
 }
 
 // A request still unmatched after this many hours is flagged for the admin.

@@ -84,7 +84,7 @@ export function carrierRatingsFromRows(rows) {
 
 // ---- C4: the Dashboard totals -------------------------------------------------
 // Savings percentage, written out: for each DELIVERED delivery the saving is
-// the courier estimate for that route (1,000 / 1,335 / 1,800 by trip time)
+// the courier estimate for that route (1,335 / 1,335 / 1,825 by trip time)
 // minus the fee, never below 0.
 //   costSaved    = sum of those savings
 //   savedPercent = costSaved / (sum of the courier estimates) x 100, rounded to a whole
