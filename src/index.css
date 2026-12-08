@@ -630,19 +630,6 @@ h1[tabindex="-1"]:focus { outline: none; }
   border: 2px solid var(--color-surface);
 }
 
-/* Idea 36: a used pass. Its code stub tears off at the dashed line, tips
-   and falls away (500ms), and "Stub used" fades in where it was. Only for
-   the sender's open page when the carrier confirms the code (Delivery.jsx). */
-.pass-bottom.stub-tear {
-  transform-origin: 0 0;
-  animation: stub-tear 500ms cubic-bezier(.6, 0, .9, .5) forwards;
-}
-@keyframes stub-tear {
-  30% { transform: rotate(4deg); }
-  to { transform: translateY(70px) rotate(10deg); opacity: 0; }
-}
-.stub-tear-note { animation: enter-fade var(--dur-short) var(--ease-out) 350ms backwards; }
-
 /* Idea 32 (Metalab's clip-path reveal): the "Already on the road" photo
    starts as a strip down the middle and opens to full width as it scrolls
    into view, so its crop marks land on the corners last. Tied to scrolling,
