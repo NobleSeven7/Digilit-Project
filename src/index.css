@@ -967,6 +967,32 @@ html { overflow-x: clip; }
   .hero-dock-go { grid-column: 1 / -1; height: 3rem; }
   @keyframes hero-drift-m { from { transform: translateY(0) rotate(-1.2deg); } to { transform: translateY(-10px) rotate(1.2deg); } }
 }
+/* The hero meets the header edge to edge: from 640px the page has 2rem of
+   top padding (sm:py-8 on <main>), so pull the hero up by the same amount.
+   Without this, an 8px strip of page background showed between them. */
+@media (min-width: 640px) { .hero-premium { margin-top: -2rem; } }
+/* Desktop hero proportions (preview, 4 Dec 2026): the whole phone fits in
+   the hero, and the compact glass finder crosses only its bottom edge, as in
+   the first premium Home. The phone's size comes from the hero's height, so
+   it never runs off the bottom. Phones (800px and under) are unchanged. */
+@media (min-width: 801px) {
+  /* Variant B: the hero fills the first screen below the header, so the phone
+     can be about 265px wide at 1365 x 688 and still stay whole through its
+     14px drift. With an account or demo bar (61px), the hero still ends at the bottom of the first screen. */
+  .hero-premium { --hero-h: clamp(31rem, calc(100svh - 4.25rem), 51rem); --phone-top: 1.5rem; --phone-h: calc(var(--hero-h) - var(--phone-top) - 4rem); height: var(--hero-h); }
+  :root:has(aside[aria-label="Your account"], aside[aria-label="Demo profile"]) .hero-premium { --hero-h: clamp(31rem, calc(100svh - 8.0625rem), 51rem); }
+  .hero-phone { top: var(--phone-top); height: var(--phone-h); width: calc(var(--phone-h) * .5); min-height: 0; border-width: 10px; }
+  .hero-phone::before { top: .45rem; width: 4.5rem; height: 1.2rem; }
+  .hero-phone-screen { gap: .625rem; padding: 2.9rem .875rem .875rem; font-size: .875rem; }
+  .hero-phone-screen > * { order: 2; }
+  .hero-phone-screen > :nth-child(-n+3) { order: 1; }
+  .hero-phone-screen .text-sm { font-size: .8125rem; line-height: 1.3; }
+  /* the rules band sits between the two carriers, where it reads as the reason the first one won */
+  .hero-phone-screen > .hero-phone-rules { order: 1; padding: .625rem .75rem; }
+  .hero-dock { bottom: 1.25rem; width: min(30rem, calc(100% - 2.5rem)); }
+  .hero-dock-field { padding: .4rem .75rem; }
+  .hero-bl, .hero-br { bottom: 2rem; }
+}
 @media (prefers-reduced-motion: reduce) { .hero-phone { animation: none; } }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   .hero-dock { background: #0C3633; -webkit-backdrop-filter: none; backdrop-filter: none; }
