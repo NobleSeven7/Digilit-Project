@@ -47,12 +47,12 @@ export default function CityMap({ origin, destination }) {
         aria-label={hasRoute
           ? `Map showing the route from ${origin} to ${destination}, about ${hours} hours by road`
           : 'Map of the eight cities'}>
-        {/* The chosen route: a terracotta road with an arrow towards the end */}
+        {/* The chosen route: a green road with an arrow towards the end */}
         {hasRoute && (
           <>
             <line x1={from.x} y1={from.y} x2={to.x} y2={to.y}
-              stroke="var(--color-hold)" strokeWidth="8" strokeLinecap="round" />
-            <polygon points={arrow} fill="var(--color-hold)" stroke="var(--color-hold)"
+              stroke="var(--color-brand-ink)" strokeWidth="8" strokeLinecap="round" />
+            <polygon points={arrow} fill="var(--color-brand-ink)" stroke="var(--color-brand-ink)"
               strokeWidth="2" strokeLinejoin="round" />
           </>
         )}
