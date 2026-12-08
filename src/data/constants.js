@@ -55,9 +55,9 @@ export const TIME_BUFFER_HOURS = 6
 // long are scaled from it, because we have no quotes for them yet.
 export const BASE_FEE = 200
 export const PRICE_BANDS = {
-  short:  { perKg: 60,  courier: 1000 },
-  medium: { perKg: 90,  courier: 1335 },
-  long:   { perKg: 140, courier: 1800 },
+  short:  { perKg: 60,  courier: 1000, label: 'Short trip, under 3 hours' },
+  medium: { perKg: 90,  courier: 1335, label: 'Medium trip, 3 to 8 hours' },
+  long:   { perKg: 140, courier: 1800, label: 'Long trip, over 8 hours' },
 }
 
 // A request still unmatched after this many hours is flagged for the admin.

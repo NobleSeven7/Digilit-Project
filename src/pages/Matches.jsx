@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { STATUS, DELIVERY, FLAG_AFTER_HOURS, TIME_BUFFER_HOURS, BASE_FEE } from '../data/constants.js'
 import { findMatches, withSpaceLeft, rankReason } from '../lib/matching.js'
-import { calculatePrice, calculateSaving, courierFee, feePerKg } from '../lib/pricing.js'
+import { calculatePrice, calculateSaving, courierFee, feePerKg, priceBand } from '../lib/pricing.js'
 import { goTo } from '../lib/navigation.js'
 import { wasJustPosted, clearJustPosted } from '../lib/motion.js'
 import { startDelivery } from '../lib/delivery.js'
@@ -64,7 +64,7 @@ function PriceLines({ weightKg, origin, destination }) {
     <div className="mt-4 max-w-sm text-sm" data-testid="price-lines">
     <dl className="tabular-nums">
       <div className="flex justify-between gap-4 py-1"><dt className="text-muted">Base fee</dt><dd>{formatPKR(BASE_FEE)}</dd></div>
-      <div className="flex justify-between gap-4 py-1"><dt className="text-muted">{weightKg} kg × {formatPKR(perKg)}</dt><dd>{formatPKR(weightKg * perKg)}</dd></div>
+      <div className="flex justify-between gap-4 py-1"><dt className="text-muted">{weightKg} kg × {formatPKR(perKg)} <span className="text-sm">({priceBand(origin, destination).label.toLowerCase()})</span></dt><dd>{formatPKR(weightKg * perKg)}</dd></div>
       <div className="flex justify-between gap-4 border-t border-line pt-2 font-bold"><dt>You pay</dt><dd>{formatPKR(calculatePrice(weightKg, origin, destination))}</dd></div>
     </dl>
       <p className="mt-1 text-muted">Held safely by RaastaShare until the delivery code is entered. Payments are simulated in this student prototype.</p>
