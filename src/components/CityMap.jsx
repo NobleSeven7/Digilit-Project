@@ -95,3 +95,37 @@ export default function CityMap({ origin, destination }) {
     </figure>
   )
 }
+
+// Phones: the same route as a small horizontal ticket, shown right under the
+// From and To fields. Start is an open ring, end is a solid dot, the arrow
+// points at the end, and the trip time sits in the middle.
+export function RouteTicket({ origin, destination }) {
+  const hasRoute = origin !== destination
+  const hours = tripHours(origin, destination)
+  if (!hasRoute) {
+    return (
+      <p className="rounded-control bg-sunk p-3 text-center text-sm text-muted" data-testid="route-ticket">
+        Choose two different cities to see the route.
+      </p>
+    )
+  }
+  return (
+    <div className="rounded-control bg-sunk px-3 py-3" data-testid="route-ticket"
+      data-route={`${origin}-${destination}`}
+      role="img" aria-label={`Route from ${origin} to ${destination}, about ${hours} hours by road`}>
+      <div className="flex items-center gap-2 text-sm font-bold text-ink">
+        <span className="min-w-0 flex-1 truncate">{origin}</span>
+        <span className="min-w-0 flex-1 truncate text-right">{destination}</span>
+      </div>
+      <svg viewBox="0 0 300 24" className="mt-1 block h-6 w-full" aria-hidden="true" preserveAspectRatio="none">
+        <circle cx="10" cy="12" r="7" fill="var(--color-surface)" stroke="var(--color-brand-ink)" strokeWidth="3.5" />
+        <line x1="17" y1="12" x2="268" y2="12" stroke="var(--color-brand-ink)" strokeWidth="5" strokeLinecap="round" />
+        <polygon points="278,12 262,4 262,20" fill="var(--color-brand-ink)" />
+        <circle cx="290" cy="12" r="8" fill="var(--color-brand-ink)" stroke="var(--color-brand-ink)" strokeWidth="2" />
+      </svg>
+      <p className="mt-1 text-center text-sm text-muted">
+        <span className="font-display text-xl font-bold text-ink">{hours} h</span> by road. Map not to scale.
+      </p>
+    </div>
+  )
+}

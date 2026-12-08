@@ -12,7 +12,7 @@ import { formatPKR, dayAt, makeId, pkTime } from '../lib/format.js'
 import PageHeader from '../components/PageHeader.jsx'
 import RoleNotice from '../components/RoleNotice.jsx'
 import RouteJoin from '../components/RouteJoin.jsx'
-import CityMap from '../components/CityMap.jsx'
+import CityMap, { RouteTicket } from '../components/CityMap.jsx'
 import { CheckIcon } from '../components/Icons.jsx'
 import Unavailable from '../components/Unavailable.jsx'
 import { capacityUnavailable } from '../lib/availability.js'
@@ -298,6 +298,10 @@ export default function Sender({ state, save, id, profile, setProfile, reload })
                     </div>
                   </div>
                 </div>
+                {/* Phones: the route as a small ticket right under From and To */}
+                <div className="sm:hidden">
+                  <RouteTicket origin={origin} destination={destination} />
+                </div>
                 <div>
                   <label className="label" htmlFor="weightKg">Weight (kg)</label>
                   <input id="weightKg" className="field" type="number" inputMode="decimal"
@@ -421,13 +425,6 @@ export default function Sender({ state, save, id, profile, setProfile, reload })
                 </div>
               )}
             </div>
-
-            {/* Phones: no map, only the one fact it carried */}
-            {tripHours(origin, destination) > 0 && (
-              <p className="text-muted sm:hidden" data-testid="route-time">
-                About {tripHours(origin, destination)} hours by road.
-              </p>
-            )}
           </div>
 
           <div role="group" aria-labelledby="checklist-heading" className="card">
