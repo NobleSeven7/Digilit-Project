@@ -2,7 +2,7 @@
 // what is not, what data stays in the browser, what is sent elsewhere, and how
 // to remove it. Linked from the footer of every page.
 import PageHeader from '../components/PageHeader.jsx'
-import { BASE_FEE, FEE_PER_KG, COURIER_FEE } from '../data/constants.js'
+import { BASE_FEE, PRICE_BANDS } from '../data/constants.js'
 import { formatPKR } from '../lib/format.js'
 import { serverEnabled } from '../lib/server.js'
 import { posthogEnabled } from '../lib/posthog.js'
@@ -159,9 +159,11 @@ export default function About() {
 
       <Topic title="Our numbers">
         <p>
-          The price, {formatPKR(BASE_FEE)} plus {formatPKR(FEE_PER_KG)} per kg, is the pricing
-          model from our proposal. The {formatPKR(COURIER_FEE)} courier price and the
-          &ldquo;about eight steps&rdquo; with phone calls are <strong>our estimates</strong>, not
+          The price is {formatPKR(BASE_FEE)} plus a fee per kg that depends on the trip time:{' '}
+          {formatPKR(PRICE_BANDS.short.perKg)} under 3 hours, {formatPKR(PRICE_BANDS.medium.perKg)} for
+          3 to 8 hours and {formatPKR(PRICE_BANDS.long.perKg)} over 8 hours. The courier prices we compare
+          with ({formatPKR(PRICE_BANDS.short.courier)}, {formatPKR(PRICE_BANDS.medium.courier)} and{' '}
+          {formatPKR(PRICE_BANDS.long.courier)} for a 5 kg parcel) and the &ldquo;about eight steps&rdquo; with phone calls are <strong>our estimates</strong>, not
           measured figures.
         </p>
       </Topic>

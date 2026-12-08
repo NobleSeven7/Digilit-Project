@@ -2,9 +2,9 @@
 // prohibited-items checklist before the parcel can be posted.
 import { useRef, useState } from 'react'
 import { markJustPosted, useExit } from '../lib/motion.js'
-import { CITIES, CITY_CODES, ITEM_TYPES, STATUS, BASE_FEE, FEE_PER_KG, PROHIBITED, tripHours } from '../data/constants.js'
+import { CITIES, CITY_CODES, ITEM_TYPES, STATUS, BASE_FEE, PROHIBITED, tripHours } from '../data/constants.js'
 import { findMatches, withSpaceLeft } from '../lib/matching.js'
-import { calculatePrice } from '../lib/pricing.js'
+import { calculatePrice, feePerKg } from '../lib/pricing.js'
 import { sendToWebhook } from '../lib/webhook.js'
 import { checkParcel, MAX_DESCRIPTION, SOURCE, TIMEOUT_MS } from '../lib/aiCheck.js'
 import { goTo } from '../lib/navigation.js'
@@ -229,7 +229,7 @@ export default function Sender({ state, save, id, profile, setProfile, reload })
     // Log the shipment to Make.com / Google Sheets (skipped if no webhook URL).
     sendToWebhook('shipment', {
       shipmentId: shipment.id, senderName, origin, destination, weightKg: weight,
-      itemType: type, deadline, status: shipment.status, price: calculatePrice(weight),
+      itemType: type, deadline, status: shipment.status, price: calculatePrice(weight, origin, destination),
       eligibleCarriers: eligible.length, matchingMs,
     }, `Parcel posted: ${origin} to ${destination}, ${weight} kg`)
 
@@ -452,10 +452,10 @@ export default function Sender({ state, save, id, profile, setProfile, reload })
         <aside className="card h-fit space-y-3 self-start lg:sticky lg:top-4">
           <h2 className="text-xl font-bold">Simulated fee</h2>
           <p className="font-display text-4xl font-bold tabular-nums text-brand-ink" data-testid="price">
-            {formatPKR(weight > 0 ? calculatePrice(weight) : 0)}
+            {formatPKR(weight > 0 ? calculatePrice(weight, origin, destination) : 0)}
           </p>
           <p className="text-sm text-muted">
-            {formatPKR(BASE_FEE)} base fee + {formatPKR(FEE_PER_KG)} × {weight > 0 ? weight : 0} kg. Nothing is paid until a
+            {formatPKR(BASE_FEE)} base fee + {formatPKR(feePerKg(origin, destination))} × {weight > 0 ? weight : 0} kg. Nothing is paid until a
             carrier accepts; then RaastaShare holds the money until delivery is confirmed.
             Payments are simulated in this student prototype.
           </p>

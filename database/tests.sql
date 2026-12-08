@@ -135,14 +135,14 @@ select pg_temp.refused('a request with the wrong price',
 select pg_temp.refused('a request for a parcel still waiting for the admin''s item check',
   $q$ insert into deliveries (id, shipment_id, journey_id, price, sender_accepted, status, escrow)
       values ('t-flag-request', 't-flagged', 't-trip', 320, true, 'Awaiting acceptance', 'Not paid yet') $q$);
-select pg_temp.allowed('the sender requests a carrier at the real price (PKR 200 + 60 x 5 kg)',
+select pg_temp.allowed('the sender requests a carrier at the real price (Islamabad to Lahore is the middle band: PKR 200 + 90 x 5 kg = 650)',
   $q$ insert into deliveries (id, shipment_id, journey_id, price, sender_accepted, status, escrow)
-      values ('t-delivery', 't-parcel', 't-trip', 500, true, 'Awaiting acceptance', 'Not paid yet') $q$);
+      values ('t-delivery', 't-parcel', 't-trip', 650, true, 'Awaiting acceptance', 'Not paid yet') $q$);
 
 select pg_temp.as_user('00000000-0000-4000-8000-00000000a003');
 select pg_temp.refused('a second live request for the same parcel',
   $q$ insert into deliveries (id, shipment_id, journey_id, price, carrier_accepted, status, escrow)
-      values ('t-second', 't-parcel', 't-bike', 500, true, 'Awaiting acceptance', 'Not paid yet') $q$);
+      values ('t-second', 't-parcel', 't-bike', 650, true, 'Awaiting acceptance', 'Not paid yet') $q$);
 
 select pg_temp.as_user('00000000-0000-4000-8000-00000000a002');
 select pg_temp.refused('the carrier accepts for the sender',
@@ -189,10 +189,10 @@ select pg_temp.allowed('a sender posts a parcel on another route', format($q$
   values ('t-parcel4', 'Rules test sender', 'Lahore', 'Multan', 2, 'Small parcel', %L, 'Carriers found') $q$, pg_temp.at(3)));
 select pg_temp.refused('a request for a trip on another route',
   $q$ insert into deliveries (id, shipment_id, journey_id, price, sender_accepted, status, escrow)
-      values ('t-route', 't-parcel4', 't-trip', 320, true, 'Awaiting acceptance', 'Not paid yet') $q$);
+      values ('t-route', 't-parcel4', 't-trip', 380, true, 'Awaiting acceptance', 'Not paid yet') $q$);
 select pg_temp.allowed('the sender requests a carrier for parcel 2',
   $q$ insert into deliveries (id, shipment_id, journey_id, price, sender_accepted, status, escrow)
-      values ('t-d2', 't-parcel2', 't-trip', 380, true, 'Awaiting acceptance', 'Not paid yet') $q$);
+      values ('t-d2', 't-parcel2', 't-trip', 470, true, 'Awaiting acceptance', 'Not paid yet') $q$);
 
 select pg_temp.as_user('00000000-0000-4000-8000-00000000a002');
 select pg_temp.refused('a carrier starts a request with the sender already accepted',
@@ -238,7 +238,7 @@ select pg_temp.check('the delivery is now in transit',
 select pg_temp.check('the right delivery code finishes it',
   public.enter_code('t-delivery', 'delivery', (select delivery_otp from t_codes)) ->> 'outcome' = 'ok');
 select pg_temp.check('the money is released to the carrier, at the agreed price',
-  (select status = 'Delivered' and escrow = 'Released to carrier' and price = 500
+  (select status = 'Delivered' and escrow = 'Released to carrier' and price = 650
    from deliveries where id = 't-delivery'));
 
 -- ---- "Does another carrier fit?" uses the vehicle rule (finding 5) ---------------------------

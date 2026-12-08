@@ -139,8 +139,8 @@ run(execFileSync('cat', [path.join(here, 'seed-mixed.sql')], { encoding: 'utf8' 
 const mixed = compareAll('mixed statuses')
 // Hand-checked numbers for the seed (see the PR): 3 delivered (350, 1100, 395).
 assert.equal(mixed.oldTotals.delivered, 3)
-assert.equal(mixed.oldTotals.costSaved, 650 + 0 + 605)           // 1000-350, max(0,1000-1100), 1000-395
-assert.equal(mixed.oldTotals.savedPercent, Math.round(1255 / 3000 * 100)) // 42
+assert.equal(mixed.oldTotals.costSaved, 985 + 235 + 940)         // 1335-350, 1335-1100, 1335-395 (all three routes are medium)
+assert.equal(mixed.oldTotals.savedPercent, Math.round(2160 / (3 * 1335) * 100)) // 54
 assert.equal(mixed.oldTotals.matches, 8)                          // 10 deliveries, minus the declined one and the cancelled one
 ok('mixed statuses: hand-checked delivered count, cost saved and savings percentage')
 anonRefused()

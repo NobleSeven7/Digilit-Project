@@ -9,7 +9,8 @@
 //   2. The "FromRows" functions turn the database's answer into the same shape.
 // The unit tests and the local database tests check that both give the same
 // result on the same data. No network here.
-import { DELIVERY, STATUS, COURIER_FEE, BASE_FEE, FEE_PER_KG } from '../data/constants.js'
+import { DELIVERY, STATUS } from '../data/constants.js'
+import { calculatePrice, courierFee } from './pricing.js'
 import { isCarrierOf } from './access.js'
 
 // A delivery holds room on a trip once both people have accepted, until it is
@@ -49,7 +50,7 @@ export function waitingParcelsFrom(state, profile) {
       id: s.id, origin: s.origin, destination: s.destination, weightKg: Number(s.weightKg),
       itemType: s.itemType, deadline: s.deadline, status: s.status,
       rejectedJourneyIds: (s.rejectedJourneyIds || []).filter((id) => ownTripIds.has(id)),
-      fee: BASE_FEE + FEE_PER_KG * Number(s.weightKg),
+      fee: calculatePrice(Number(s.weightKg), s.origin, s.destination),
     }))
 }
 export function waitingFromRows(rows) {
@@ -83,9 +84,10 @@ export function carrierRatingsFromRows(rows) {
 
 // ---- C4: the Dashboard totals -------------------------------------------------
 // Savings percentage, written out: for each DELIVERED delivery the saving is
-// the courier estimate (PKR 1,000) minus the fee, never below 0.
+// the courier estimate for that route (1,000 / 1,335 / 1,800 by trip time)
+// minus the fee, never below 0.
 //   costSaved    = sum of those savings
-//   savedPercent = costSaved / (delivered x 1,000) x 100, rounded to a whole
+//   savedPercent = costSaved / (sum of the courier estimates) x 100, rounded to a whole
 //                  number (a half rounds up); 0 when nothing is delivered.
 // Capacity use is, per match, parcel kg / the trip's posted spare kg x 100,
 // averaged over all matches; the screen rounds it. Time to show results is
@@ -96,7 +98,9 @@ export function dashboardTotalsFrom(state) {
   const byStatus = {}
   for (const s of state.shipments) byStatus[s.status] = (byStatus[s.status] || 0) + 1
   const timed = state.shipments.filter((s) => s.matchingMs != null)
-  const costSaved = delivered.reduce((sum, d) => sum + Math.max(0, COURIER_FEE - Number(d.price)), 0)
+  const routeOf = (d) => state.shipments.find((s) => s.id === d.shipmentId) || {}
+  const courierTotal = delivered.reduce((sum, d) => sum + courierFee(routeOf(d).origin, routeOf(d).destination), 0)
+  const costSaved = delivered.reduce((sum, d) => sum + Math.max(0, courierFee(routeOf(d).origin, routeOf(d).destination) - Number(d.price)), 0)
   const use = matches.map((d) => {
     const s = state.shipments.find((x) => x.id === d.shipmentId)
     const j = state.journeys.find((x) => x.id === d.journeyId)
@@ -108,7 +112,7 @@ export function dashboardTotalsFrom(state) {
     matches: matches.length,
     delivered: delivered.length,
     costSaved,
-    savedPercent: delivered.length ? Math.round((costSaved * 100) / (delivered.length * COURIER_FEE)) : 0,
+    savedPercent: delivered.length ? Math.round((costSaved * 100) / courierTotal) : 0,
     timed: timed.length,
     avgMatchingMs: timed.length ? timed.reduce((sum, s) => sum + Number(s.matchingMs), 0) / timed.length : null,
     avgUtilisationPct: use.length ? use.reduce((a, b) => a + b, 0) / use.length : null,

@@ -9,7 +9,7 @@ one-time codes confirm pickup and delivery, and a simulated escrow payment is
 released to the carrier only after delivery is confirmed.
 
 Example from our proposal: a 5 kg parcel from Islamabad to Lahore costs
-PKR 500 (PKR 200 base + PKR 60 per kg), about half of a PKR 1,000 courier.
+PKR 650 (PKR 200 base + PKR 90 per kg for a 3 to 8 hour trip), about half of a PKR 1,335 courier quote. The per-kg fee is PKR 60 under 3 hours and PKR 140 over 8 hours.
 
 ## Live links
 
@@ -225,7 +225,7 @@ decided while building:
 | 4 | If two carriers have the same score, the one departing earlier is shown first | Ranking needs a tie-breaker |
 | 5 | Sender and carrier accept on the same device by switching profile with the "Signed in as" picker | There are no real accounts in the prototype |
 | 6 | Matching time is measured in the app, from pressing "Post parcel" to the ranked result | The proposal names the metric but not where the clock starts and stops |
-| 7 | Cost saved uses the same PKR 1,000 courier baseline for every delivery; a parcel that costs more than that (over about 13 kg) counts as no saving rather than a negative one | The baseline is a 5 kg quote; quotes for other weights are not yet collected |
+| 7 | Cost saved uses one courier baseline per route band (PKR 1,000 under 3 h, 1,335 for 3 to 8 h, 1,800 over 8 h), all for a 5 kg parcel; a parcel that costs more than its baseline counts as no saving rather than a negative one | Only the 3 to 8 h figure is a real quote (Islamabad to Lahore); the other two are scaled from it. Quotes for other weights are not yet collected |
 | 8 | The admin can cancel or re-check an unmatched request, allow or cancel an AI-flagged item, and settle a dispute by paying the carrier or refunding the sender | The proposal says "admin review" without listing the possible decisions |
 | 9 | A carrier's spare capacity is not reduced after a match; each journey carries one parcel in the demo | Keeps the demo simple; several parcels on one trip is future work |
 | 10 | A journey is offered only until its departure time; after that it no longer appears for matching | Without it, yesterday's journeys could still be requested |
@@ -637,9 +637,9 @@ For the presentation (the courier price and step count are our estimates):
   cheaply and I know it got there." Carriers' job: earn from spare space on a
   trip they are already making.
 - **Pain:** sending a parcel between cities means calls, bargaining and about
-  PKR 1,000 by courier (our estimate), while travellers' spare space goes unused.
+  PKR 1,335 by courier (Islamabad to Lahore, cheapest quote for 5 kg), while travellers' spare space goes unused.
 - **Gain:** a traveller already going that way carries it, for example
-  PKR 500 for 5 kg from Islamabad to Lahore, with payment held until the
+  PKR 650 for 5 kg from Islamabad to Lahore, with payment held until the
   delivery code confirms it arrived.
 
 ### Checks

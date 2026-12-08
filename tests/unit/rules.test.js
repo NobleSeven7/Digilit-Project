@@ -68,9 +68,15 @@ test('a journey that has already left is not offered', () => {
   assert.equal(findMatches(parcel(), [journey({ departure: inHours(-1) })]).eligible.length, 0)
 })
 
-test('price is PKR 200 + PKR 60 per kg, and the saving is against PKR 1,000', () => {
-  assert.equal(calculatePrice(5), 500)
-  assert.equal(calculateSaving(5), 500)
+test('price is PKR 200 plus a per-kg fee by trip-time band, saving against that route\'s courier estimate', () => {
+  assert.equal(calculatePrice(5, 'Islamabad', 'Peshawar'), 500) // short: 60 per kg
+  assert.equal(calculatePrice(5, 'Islamabad', 'Karachi'), 900) // long: 140 per kg
+  assert.equal(calculatePrice(5, 'Peshawar', 'Multan'), 650) // exactly 8 h is medium
+  assert.equal(calculatePrice(5, 'Karachi', 'Quetta'), 900) // 9.5 h is long
+  assert.equal(calculatePrice(5, 'Islamabad', 'Rawalpindi'), 500) // 0.5 h is short
+  assert.equal(calculateSaving(5, 'Islamabad', 'Karachi'), 900)
+  assert.equal(calculatePrice(5, 'Islamabad', 'Lahore'), 650)
+  assert.equal(calculateSaving(5, 'Islamabad', 'Lahore'), 685)
 })
 
 test('a booked parcel uses up spare space; a waiting request does not', () => {

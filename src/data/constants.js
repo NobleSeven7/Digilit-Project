@@ -48,11 +48,17 @@ export const PERISHABLE_MAX_TRIP_HOURS = 6
 // Match score: departing at least this many hours before the deadline earns full points.
 export const TIME_BUFFER_HOURS = 6
 
-// Pricing model: PKR 200 base fee + PKR 60 per kg.
+// Pricing model: PKR 200 base fee + a fee per kg that depends on the trip time
+// between the two cities (under 3 h short, 3 to 8 h medium, over 8 h long).
+// "courier" is OUR ESTIMATE of a courier quote for a 5 kg parcel on that kind of
+// route. Medium is the Islamabad -> Lahore economy quote (PKR 1,335); short and
+// long are scaled from it, because we have no quotes for them yet.
 export const BASE_FEE = 200
-export const FEE_PER_KG = 60
-// Baseline for "cost saved": a typical courier quote for a 5 kg intercity parcel.
-export const COURIER_FEE = 1000
+export const PRICE_BANDS = {
+  short:  { perKg: 60,  courier: 1000 },
+  medium: { perKg: 90,  courier: 1335 },
+  long:   { perKg: 140, courier: 1800 },
+}
 
 // A request still unmatched after this many hours is flagged for the admin.
 export const FLAG_AFTER_HOURS = 2

@@ -13,7 +13,7 @@ export function startDelivery(state, shipment, journey, acceptedBy = null) {
     id: makeId('d'),
     shipmentId: shipment.id,
     journeyId: journey.id,
-    price: calculatePrice(shipment.weightKg),
+    price: calculatePrice(shipment.weightKg, shipment.origin, shipment.destination),
     senderAccepted: acceptedBy === 'sender',
     carrierAccepted: acceptedBy === 'carrier',
     pickupOtp: null,

@@ -1,6 +1,6 @@
 // Dashboard page: the impact numbers from the proposal, calculated live
 // from the data saved in this browser.
-import { STATUS, DELIVERY, COURIER_FEE, FLAG_AFTER_HOURS } from '../data/constants.js'
+import { STATUS, DELIVERY, FLAG_AFTER_HOURS } from '../data/constants.js'
 import { formatPKR, formatDateTime, isolate, formatCount } from '../lib/format.js'
 import { dashboardTotalsFrom } from '../lib/summaries.js'
 import { totalsUnavailable } from '../lib/availability.js'
@@ -177,8 +177,8 @@ export default function Dashboard({ state, profile, setProfile, reload }) {
             instead of "PKR 0 … over 0 completed deliveries" */}
         <Metric label="Cost saved" value={totals.delivered ? formatPKR(totals.costSaved) : '—'} testId="metric-saved"
           note={totals.delivered === 0
-            ? `No completed deliveries yet. Compared with our ${formatPKR(COURIER_FEE)} courier estimate.`
-            : `${totals.savedPercent}% less than our ${formatPKR(COURIER_FEE)} courier estimate, over ${formatCount(totals.delivered)} completed ${totals.delivered === 1 ? 'delivery' : 'deliveries'}.`} />
+            ? `No completed deliveries yet. Compared with our courier estimate for each route.`
+            : `${totals.savedPercent}% less than our courier estimates for each route, over ${formatCount(totals.delivered)} completed ${totals.delivered === 1 ? 'delivery' : 'deliveries'}.`} />
       </div>
 
       {/* minmax(0, 1fr): columns never grow past the screen because of their contents */}

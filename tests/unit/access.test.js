@@ -146,8 +146,8 @@ test('the app and the database summary give the same booked kg for a trip (and l
 test('the savings percentage is the saving over delivered deliveries only, never below 0', () => {
   const t = dashboardTotalsFrom(sState)
   assert.equal(t.delivered, 2)
-  assert.equal(t.costSaved, 650)                     // (1000 - 350) + max(0, 1000 - 1100)
-  assert.equal(t.savedPercent, 33)                   // 650 / (2 x 1000) = 32.5 %, a half rounds up
+  assert.equal(t.costSaved, 1220)                    // (1335 - 350) + max(0, 1335 - 1100); routes A to B count as medium
+  assert.equal(t.savedPercent, 46)                   // 1220 / (2 x 1335) = 45.7 %
   assert.equal(t.matches, 4)                         // the cancelled one is not a match
   assert.equal(t.timed, 2)
   assert.equal(t.avgMatchingMs, 3)
@@ -173,7 +173,7 @@ test('waiting parcels: only the needed fields, own declined trips only, pending 
   assert.deepEqual(list.map((p) => p.id), ['p4'])
   assert.deepEqual(Object.keys(list[0]).sort(), ['deadline', 'destination', 'fee', 'id', 'itemType', 'origin', 'rejectedJourneyIds', 'status', 'weightKg'])
   assert.deepEqual(list[0].rejectedJourneyIds, ['j1'])   // c1's own trip only, not c2's j2
-  assert.equal(list[0].fee, 260)                          // 200 + 60 x 1
+  assert.equal(list[0].fee, 290)                          // 200 + 90 x 1 (medium band)
   assert.equal('senderName' in list[0], false)
   assert.deepEqual(waitingFromRows([{ id: 'p4', origin: 'A', destination: 'B', weight_kg: '1', item_type: 'Small parcel',
     deadline: 'x', status: 'Carriers found', declined_trip_ids: ['j1'], fee: '260' }])[0].fee, 260)
