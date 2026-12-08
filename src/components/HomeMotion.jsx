@@ -252,17 +252,19 @@ export function usePageFade(play) {
   return play && !reduced ? 'page-fade-in' : ''
 }
 
-// 12. A black departure-board strip with every route and its road time,
-// sliding sideways for ever. It stops while the pointer is over it, and
-// stands still with reduced motion. Decorative: the same routes are listed
-// in "Routes we cover", so screen readers skip it.
+// 12. A departure-board strip with every route and its road time, sliding
+// sideways. It stops while the pointer is over it. With reduced motion it is a
+// still list that wraps. Decorative: the same routes are listed in "Routes we
+// cover", so screen readers skip it.
 export function RouteTicker({ items }) {
-  // The list twice in a row: sliding by exactly one copy's width loops
-  // without a jump.
+  const reduced = useReducedMotion()
+  // Moving: the list twice in a row, so sliding by one copy's width loops
+  // without a jump. Still: the list once.
+  const shown = reduced ? items : [...items, ...items]
   return (
     <div aria-hidden="true" className="route-ticker overflow-hidden rounded-surface bg-brand py-3 font-mono text-white" data-testid="route-ticker">
       <div className="route-ticker-track flex w-max">
-        {[...items, ...items].map((item, index) => (
+        {shown.map((item, index) => (
           <span key={index} className="inline-flex shrink-0 items-center gap-3 pl-10">
             <span className="font-semibold">{item.codes}</span>
             <span className="size-2 rounded-full bg-hold" />
